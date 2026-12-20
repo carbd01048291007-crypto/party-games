@@ -42,14 +42,14 @@ label{display:block;font-weight:700;margin:14px 0 4px}
 .timer{font:18px Jua,sans-serif;color:var(--gold)}
 .list div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.list div:last-child{border:0}
 .up{color:var(--gold);font-weight:700}.down{color:#ff9c92;font-weight:700}
+.snd{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}.snd button{min-height:44px;color:var(--mute)}.snd .on{color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
 /* 화투 */
 .cards{display:flex;gap:8px;justify-content:center}
-.card{width:84px;height:130px;border-radius:9px;background:var(--cream);color:var(--ink);border:4px solid var(--red);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 2px;font-family:Jua,sans-serif;line-height:1}
-.card b{font-size:26px;font-weight:400}.card i{font-style:normal;font-size:34px}.card u{text-decoration:none;font-size:14px;border-radius:20px;padding:4px 9px;background:#ead9b7}
-.card.k u{background:var(--gold)}.card.t u{background:var(--red);color:#fff}
-.card.back{background:repeating-linear-gradient(45deg,#b41823 0 6px,#c92531 6px 12px);border-color:#8e1019}.card.back *{display:none}
-.mini .card{width:40px;height:60px;border-width:2px;border-radius:5px;padding:3px 0}.mini .card b{font-size:15px}.mini .card i{font-size:15px}.mini .card u{font-size:10px;padding:2px 5px}.mini .cards{gap:4px;min-height:60px}
-.seat{display:grid;grid-template-columns:88px 1fr auto;gap:10px;align-items:center;padding:8px;border-radius:12px;border:2px solid transparent}
+.card{width:92px;text-align:center;font:17px/1.2 Jua,sans-serif}
+.card img,.card .bk{display:block;width:100%;aspect-ratio:512/839;border-radius:6px;margin-bottom:5px;box-shadow:0 2px 5px #0007}
+.card .bk{background:linear-gradient(135deg,#ef3a3f,#c3141d 55%,#a80f17)}
+.mini .card{width:46px}.mini .card img,.mini .card .bk{border-radius:4px;margin:0}.mini .card span{display:none}.mini .cards{gap:4px;min-height:76px}
+.seat{display:grid;grid-template-columns:98px 1fr auto;gap:10px;align-items:center;padding:8px;border-radius:12px;border:2px solid transparent}
 .seat.turn{border-color:var(--gold)}.seat.dead{opacity:.45}.seat .say{font:20px Jua,sans-serif;color:var(--gold);text-align:right}
 .pot{font:34px/1.1 Jua,sans-serif;color:var(--gold)}
 /* 경마 */
@@ -66,12 +66,14 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:18px
 </head>
 <body>
 <main>
+  <div class="snd"><button class="line small" id="bBgm"></button><button class="line small" id="bFx"></button></div>
   <div id="net" class="err hide" role="status"></div>
   <div id="app"></div>
 </main>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="engine.js"></script>
+<script src="engine.js?v=3"></script>
+<script src="sound.js?v=3"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -123,7 +125,7 @@ const send = (to, o) => { if (bus && bus.send) bus.send(to, o) };
 /* ---------- 방장 ---------- */
 const newCode = () => String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000);
 function host(saved, name) {
-  role = 'host'; awake(); links.clear();
+  role = 'host'; bgmDefault(); awake(); links.clear();
   if (saved) { S = saved.S; code = saved.code; sid = saved.sid || hex(); S.players.forEach((p, i) => p.on = i === 0) }
   else { S = E.create(); E.join(S, myId, name); code = newCode(); sid = hex(); fresh = true }
   openRoom(); push();
@@ -159,7 +161,7 @@ function push() {
   const now = Date.now(); S.n = Math.max((S.n || 0) + 1, now);
   save('host', { S, code, sid, at: now });
   for (const id of links.keys()) tell(id);
-  got(E.view(S, 0, now));
+  got(JSON.parse(JSON.stringify(E.view(S, 0, now)))); // 복사해야 앞 화면과 비교할 수 있다
 }
 setInterval(() => {
   if (role === 'host') {
@@ -174,7 +176,7 @@ setInterval(() => {
 /* ---------- 참가자 ---------- */
 let since = 0;
 async function join(c, name) {
-  role = 'guest'; code = c; myName = name; joined = false; lastN = 0; lastRx = since = Date.now(); awake();
+  role = 'guest'; bgmDefault(); code = c; myName = name; joined = false; lastN = 0; lastRx = since = Date.now(); awake();
   await openBus(c, myId, d => {
     if (role !== 'guest') return; lastRx = Date.now();
     if (d.t === 'no') return quit(d.m);
@@ -194,6 +196,55 @@ document.addEventListener('visibilitychange', () => {
   if (bus) bus.list.forEach(k => { if (!k.connected) k.reconnect() }); hi();
 });
 
+/* ---------- 소리 ---------- */
+const sndSet = load('snd') || {}; Snd.fx = sndSet.fx !== false;
+function sndUI() {
+  $('#bBgm').textContent = '음악 ' + (Snd.bgm ? '켜짐' : '꺼짐'); $('#bFx').textContent = '효과음 ' + (Snd.fx ? '켜짐' : '꺼짐');
+  for (const [b, on] of [['#bBgm', Snd.bgm], ['#bFx', Snd.fx]]) { $(b).classList.toggle('on', on); $(b).setAttribute('aria-pressed', on) }
+}
+$('#bBgm').onclick = () => { Snd.bgm = !Snd.bgm; save('snd', { ...load('snd'), bgm: Snd.bgm }); sndUI(); Snd.unlock(); Snd.music(songFor(V)) };
+$('#bFx').onclick = () => { Snd.fx = !Snd.fx; save('snd', { ...load('snd'), fx: Snd.fx }); sndUI(); Snd.unlock(); Snd.play('join') };
+// 핸드폰 여러 대가 한자리에서 같이 울리면 시끄러워서, 음악은 처음에 방장 것만 켠다
+function bgmDefault() { const x = load('snd') || {}; Snd.bgm = x.bgm ?? role === 'host'; sndUI(); Snd.music(songFor(V)) }
+const songFor = v => !v || !v.G ? 'carol' : v.G.type === 'race' ? v.G.ph === 'run' ? 'race' : 'carol' : v.G.type;
+for (const e of ['pointerdown', 'click', 'keydown']) document.addEventListener(e, Snd.unlock, true);
+document.addEventListener('click', e => { if (e.target.closest('button:not(:disabled)')) Snd.play('tap') });
+function sounds(o, v) {
+  Snd.music(songFor(v)); if (!o) return;
+  const a = o.G, g = v.G, on = x => x.players.filter(p => p.on).length;
+  if (on(v) > on(o)) Snd.play('join');
+  if (!g) return;
+  const n = g.type === 'sutda' ? Object.values(g.live).filter(Boolean).length : 0;
+  if (!a || a.id !== g.id) return g.type === 'sutda' ? Snd.play('deal', n) : Snd.play('start');
+  if (g.ph === 'result') {
+    if (a.ph === 'result') return;
+    const d = g.delta[v.me], lead = g.type === 'sutda' && g.seats.filter(i => g.live[i]).length > 1 ? ['flip', .35] : g.type === 'auction' ? ['box', 1] : g.type === 'liar' ? ['reveal', 1] : [null, 0];
+    if (lead[0]) Snd.play(lead[0]);
+    return Snd.play(d > 0 ? 'win' : d < 0 ? 'lose' : 'draw', 0, lead[1]);
+  }
+  if (g.type === 'sutda') {
+    if (g.ph === 'redo') { if (a.ph !== 'redo') Snd.play('redo'); return }
+    let wait = 0;
+    for (const i of g.seats) if (g.put[i] > a.put[i] || (g.say[i] && g.say[i] !== a.say[i])) {
+      const s = g.say[i]; wait = .3;
+      if (s === '올인') Snd.play('allin'); else if (g.put[i] > a.put[i]) Snd.play('chip', Math.min(9, 2 + Math.round((g.put[i] - a.put[i]) / 2))); else if (s === '다이') Snd.play('fold'); else if (s === '체크') Snd.play('check');
+    }
+    if (g.street !== a.street || a.ph === 'redo') { Snd.play('deal', n, wait); wait += n * .16 + .1 }
+    if (g.opts && !a.opts) Snd.play('turn', 0, wait);
+    return;
+  }
+  if (g.ph !== a.ph) return Snd.play(g.ph === 'run' ? 'horn' : g.ph === 'guess' ? 'reveal' : 'start');
+  if (g.type === 'liar' && g.at !== a.at) return Snd.play(g.seats[g.at % g.seats.length] === v.me ? 'turn' : 'next');
+  const cnt = x => (x.sent || x.voted || []).length; if (cnt(g) > cnt(a)) Snd.play('pop');
+}
+let lastTick = 0, hoofAt = 0;
+setInterval(() => {
+  const g = V && V.G; if (!g || !g.left) return;
+  const left = g.left - (Date.now() - vAt), sec = Math.ceil(left / 1000);
+  if (g.ph === 'run') { if (left > 1200 && left < 10300 && Date.now() - hoofAt > 330) { hoofAt = Date.now(); Snd.play('hoof') } return }
+  if (sec !== lastTick) { lastTick = sec; if (sec > 0 && sec <= 5 && g.ph !== 'redo') Snd.play('tick') }
+}, 60);
+
 function act(a) {
   if (role === 'host') { if (E.act(S, 0, a, Date.now())) push() }
   else send('host', { t: 'act', id: myId, got: lastN, a });
@@ -202,8 +253,9 @@ function act(a) {
 /* ---------- 화면 ---------- */
 let peek = false, gid = '', bid = 1, inRules = false, myTurn = false;
 function got(v) {
-  V = v; vAt = Date.now();
+  const old = V; V = v; vAt = Date.now();
   const id = v.G ? v.G.id : ''; if (id !== gid) { gid = id; peek = false; bid = 1; scrollTo(0, 0) }
+  sounds(old, v);
   const t = !!(v.G && v.G.opts); if (t && !myTurn && navigator.vibrate) try { navigator.vibrate(120) } catch (e) {}
   myTurn = t; draw();
 }
@@ -305,8 +357,9 @@ function runRace() {
   g.run.forEach((r, i) => { const e = $('#d' + i), x = r[k] + (r[k + 1] - r[k]) * (t - k); e.style.transform = `translateX(${x * (e.parentNode.clientWidth - 46)}px) translateY(${t < 10 ? -Math.abs(Math.sin(Date.now() / 90 + i)) * 5 : 0}px)` });
   if (t < 10) requestAnimationFrame(runRace);
 }
-const FLOWER = ['', '🌲', '🐦', '🌸', '🌿', '🌱', '🌺', '🐗', '🌕', '🌼', '🍁'];
-const card = c => c ? `<div class="card ${c.k === '광' ? 'k' : c.k === '띠' ? 't' : ''}"><b>${c.m}월</b><i>${FLOWER[c.m]}</i><u>${c.k === '열' ? '열끗' : c.k}</u></div>` : '<div class="card back"></div>';
+const kind = c => c.k === '광' ? 'g' : c.k === '띠' ? 't' : 'y', src = c => `cards/${c.m}${kind(c)}.svg`;
+const pics = E.DECK.map(c => { const i = new Image(); i.src = src(c); return i }); // 미리 받아 두기
+const card = c => c ? `<div class="card"><img src="${src(c)}" alt="${c.m}월 ${c.k === '열' ? '열끗' : c.k}"><span>${c.m}월 ${c.k === '열' ? '열끗' : c.k}</span></div>` : '<div class="card"><div class="bk"></div></div>';
 function sutda(g) {
   const end = g.ph === 'result', me = g.mine ? g.cards[V.me] : [], o = g.opts;
   const seats = `<div class="box mini">${g.seats.map(i => `<div class="seat ${g.turn === i ? 'turn' : ''} ${g.live[i] ? '' : 'dead'}"><div class="cards">${g.cards[i].map(c => card(i === V.me && !peek && g.ph === 'bet' ? 0 : c)).join('')}</div><div><b>${nm(i)}</b>${g.seon === i ? ' · 선' : ''}<br><span class="mute">낸 칩 ${g.put[i]}</span></div><div class="say">${end || g.ph === 'redo' ? g.live[i] ? i === V.me || g.cards[i][0] ? g.names[i] || '' : '승리' : '다이' : g.say[i] || (g.turn === i ? '고민 중' : '')}</div></div>`).join('')}</div>`;
@@ -322,11 +375,11 @@ const rules = () => `<details id="rules" class="box" ${inRules ? 'open' : ''}><s
 <tr><td>갑오~망통</td><td>두 장을 더한 끝자리. 9가 갑오, 0이 망통</td></tr>
 <tr><td>땡잡이</td><td>3광+7열끗. 1땡~9땡을 이겨요. 없으면 망통</td></tr><tr><td>암행어사</td><td>4열끗+7열끗. 13·18광땡을 이겨요. 없으면 1끗</td></tr>
 <tr><td>구사</td><td>4+9. 가장 높은 패가 알리 이하면 다시 쳐요. 둘 다 열끗이면 9땡 이하까지. 아니면 3끗</td></tr></table>
-<table style="margin-top:12px"><tr><td>체크</td><td>칩을 안 내고 넘기기</td></tr><tr><td>콜</td><td>앞사람만큼 내기</td></tr><tr><td>삥</td><td>기본 ${E.ANTE}개 걸기</td></tr><tr><td>따당</td><td>앞사람의 두 배 걸기</td></tr><tr><td>하프</td><td>판돈의 절반을 더 걸기</td></tr><tr><td>다이</td><td>포기하기</td></tr></table></details>`;
+<table style="margin-top:12px"><tr><td>체크</td><td>칩을 안 내고 넘기기</td></tr><tr><td>콜</td><td>앞사람만큼 내기</td></tr><tr><td>삥</td><td>기본 ${E.ANTE}개 걸기</td></tr><tr><td>따당</td><td>앞사람의 두 배 걸기</td></tr><tr><td>하프</td><td>판돈의 절반을 더 걸기</td></tr><tr><td>다이</td><td>포기하기</td></tr></table><p class="mute" style="font-size:13px;margin:12px 0 0">화투 그림: <a href="https://commons.wikimedia.org/wiki/Category:SVG_Hwatu" style="color:inherit">Mliu92, 위키미디어 공용</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ko" style="color:inherit">CC BY-SA 4.0</a></p></details>`;
 
 app.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
-  if ('peek' in d) { peek = !peek; return draw() }
+  if ('peek' in d) { peek = !peek; Snd.play('flip'); return draw() }
   if (d.start) return act({ t: 'start', g: d.start });
   if ('menu' in d) return act({ t: 'menu' });
   if ('cancel' in d) { if (confirm('이 판을 취소하고 칩을 판 시작 전으로 돌릴까요?')) act({ t: 'cancel' }); return }
@@ -343,7 +396,7 @@ app.addEventListener('click', async e => {
     try { if (navigator.share) await navigator.share(x); else { await navigator.clipboard.writeText(x.text + '\n' + x.url); b.textContent = '주소를 복사했어요' } } catch (err) {}
   }
 });
-home();
+sndUI(); home();
 if (typeof mqtt === 'undefined') net('인터넷 연결이 필요해요. 연결한 뒤 새로고침해 주세요.');
 </script>
 </body>
