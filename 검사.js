@@ -1,0 +1,59 @@
+// 규칙 검사: node 검사.js [씨앗 숫자]  (숫자를 바꿔 여러 개 동시에 돌리면 더 많이 검사)
+const E = require('./engine.js'), assert = require('assert');
+const c = (m, k) => { const x = E.DECK.find(x => x.m === m && x.k === k); assert(x, m + k); return x };
+const H = (...a) => E.hand(c(a[0], a[1]), c(a[2], a[3]));
+const win = (...hs) => E.winners(hs.map((h, i) => ({ i, h }))).join();
+const redo = (...hs) => E.isRedo(hs.map((h, i) => ({ i, h })));
+
+assert.equal(E.DECK.length, 20);
+const g38 = H(3, '광', 8, '광'), g13 = H(1, '광', 3, '광'), g18 = H(1, '광', 8, '광'), jang = H(10, '열', 10, '띠'), d9 = H(9, '열', 9, '띠'), d1 = H(1, '광', 1, '띠');
+const ali = H(1, '띠', 2, '열'), doksa = H(1, '띠', 4, '열'), gupp = H(1, '광', 9, '띠'), jpp = H(1, '광', 10, '띠'), jsa = H(4, '띠', 10, '열'), se = H(4, '열', 6, '띠'), gabo = H(4, '띠', 5, '띠'), mang = H(2, '띠', 8, '열');
+const order = [g38, g13, jang, d9, d1, ali, doksa, gupp, jpp, jsa, se, gabo, H(3, '띠', 5, '띠'), mang];
+for (let i = 1; i < order.length; i++) assert(order[i - 1].r > order[i].r, order[i - 1].name + ' > ' + order[i].name);
+assert.equal(g18.r, g13.r); assert.equal(mang.name, '망통'); assert.equal(gabo.name, '갑오');
+assert.equal(H(3, '띠', 8, '광').name, '1끗');             // 광 두 장이 아니면 광땡 아님
+const tj = H(3, '광', 7, '열'), am = H(4, '열', 7, '열'), gs = H(4, '띠', 9, '열'), mg = H(4, '열', 9, '열');
+assert.equal(win(tj, d9), '0'); assert.equal(win(tj, jang), '1'); assert.equal(win(tj, ali), '1'); assert.equal(win(tj, H(5, '열', 6, '띠')), '1');
+assert.equal(win(am, g13), '0'); assert.equal(win(am, g18), '0'); assert.equal(win(am, g38), '1'); assert.equal(win(am, d1), '1'); assert.equal(win(am, mang), '0');
+assert.equal(win(gabo, H(1, '띠', 8, '열')), '0,1');
+assert(redo(gs, ali)); assert(!redo(gs, d1)); assert(redo(mg, d9)); assert(!redo(mg, jang)); assert(!redo(ali, d1));
+
+let seed = +process.argv[2] || 7; E.rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 };
+const ri = n => Math.floor(E.rnd() * n), stat = { liar: 0, auction: 0, race: 0, sutda: 0, redo: 0, allin: 0, bust: 0, show: 0 };
+for (let t = 0; t < 400; t++) {
+  const n = 2 + ri(5), S = E.create(); let now = 1;
+  for (let i = 0; i < n; i++) assert.equal(E.join(S, 'id' + i, 'p' + i), i);
+  for (let k = 0; k < 25; k++) {
+    const type = ['liar', 'auction', 'race', 'sutda', 'sutda'][ri(5)];
+    if (!E.act(S, 0, { t: 'start', g: type }, now)) continue;
+    stat[type]++;
+    for (let step = 0; S.G.ph !== 'result'; step++) {
+      assert(step < 800, '끝나지 않음 ' + type);
+      const G = S.G;
+      if (G.ph === 'redo') stat.redo++;
+      for (let i = 0; i < n; i++) { // 다른 사람 비밀이 새지 않는지
+        const g = E.view(S, i, now).G;
+        if (type === 'liar' && i === G.liar && G.ph !== 'result') assert(g.word === undefined);
+        if (type === 'liar' && G.ph !== 'guess') assert(g.liar === undefined);
+        if (type === 'auction') assert(g.box === undefined && g.bids === undefined);
+        if (type === 'race' && G.ph === 'pick') assert(g.pick === undefined);
+        if (type === 'sutda' && G.ph === 'bet') for (const j of G.seats) if (j !== i) assert(g.cards[j].every(x => x === 0) && !g.names[j]);
+      }
+      const r = ri(20), i = type === 'sutda' && G.turn >= 0 ? G.turn : ri(n);
+      if (r === 0 || ['run', 'redo'].includes(G.ph)) { now = G.until ? G.until + 1 : now; E.tick(S, now) }
+      else if (type === 'liar') E.act(S, i, G.ph === 'talk' ? { t: 'next', at: G.at } : G.ph === 'vote' ? { t: 'vote', v: ri(n) } : { t: 'guess', v: G.choices[ri(8)] }, now);
+      else if (type === 'auction') E.act(S, i, { t: 'bid', v: ri(16) }, now);
+      else if (type === 'race') E.act(S, i, { t: 'pick', v: ri(4) }, now);
+      else E.act(S, i, { t: 'sutda', v: ['call', 'call', 'die', 'bbing', 'ddadang', 'half', 'half'][ri(7)] }, now);
+      if (type === 'sutda' && Object.values(G.say).includes('올인')) stat.allin++;
+      const sum = S.players.reduce((s, p) => s + p.chips, 0);
+      assert(S.players.every(p => p.chips >= 0 && Number.isInteger(p.chips)));
+      if (S.G.ph === 'result') assert.equal(sum, n * 100, type + ' 칩 합계');
+    }
+    if (S.G.show) stat.show++;
+    assert.equal(S.G.delta.reduce((a, b) => a + b, 0), 0);
+    const net = S.players.map(p => p.chips - 100); E.settle(S).forEach(x => { net[x.from] += x.n; net[x.to] -= x.n }); assert(net.every(x => x === 0));
+  }
+  if (S.players.some(p => p.chips === 0)) stat.bust++;
+}
+console.log('모두 통과', stat);

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123a2c">
+<title>크리스마스 파티 게임</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#123a2c;--deep:#0b271d;--line:#2d5e4a;--red:#d3222f;--cream:#fff3d9;--ink:#26160f;--gold:#f4b82e;--mute:#a9c7b8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--cream);font:17px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,button,.jua{font-family:Jua,system-ui,sans-serif;font-weight:400}
+h1{font-size:46px;line-height:1.05;margin:28px 0 8px}h2{font-size:28px;line-height:1.2;margin:0 0 6px}h3{font-size:20px;margin:0 0 6px}
+p{margin:0 0 10px}.mute{color:var(--mute)}.c{text-align:center}.hide{display:none!important}
+main{max-width:480px;margin:0 auto;padding:12px 16px calc(28px + env(safe-area-inset-bottom))}
+button{border:0;border-radius:14px;padding:12px 16px;font-size:20px;min-height:52px;background:var(--red);color:#fff;cursor:pointer;width:100%}
+button:active{transform:translateY(2px)}button:disabled{opacity:.4;cursor:default}
+button.alt{background:var(--cream);color:var(--ink)}button.line{background:none;color:var(--cream);box-shadow:inset 0 0 0 2px var(--line)}
+button.small{width:auto;min-height:44px;font-size:16px;padding:6px 14px}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:inherit;font-size:20px;width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--deep);color:var(--cream)}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--gold);height:44px}
+label{display:block;font-weight:700;margin:14px 0 4px}
+.box{background:var(--deep);border-radius:18px;padding:16px;margin:14px 0}
+.stack{display:grid;gap:10px;margin-top:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.err{background:var(--gold);color:var(--ink);border-radius:12px;padding:10px 14px;margin:10px 0;font-weight:700}
+.strip{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px}
+.strip div{flex:1 0 auto;background:var(--deep);border-radius:12px;padding:6px 10px;font-size:14px;text-align:center;max-width:130px;border:2px solid transparent}
+.strip .me{border-color:var(--gold)}.strip .off{opacity:.45}.strip b{display:block;font:20px/1.1 Jua,sans-serif;color:var(--gold)}
+.strip span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game{display:grid;grid-template-columns:52px 1fr;gap:12px;text-align:left;align-items:center;background:var(--cream);color:var(--ink);padding:12px 14px}
+.game i{font-style:normal;font-size:34px;text-align:center}.game small{display:block;font:14px/1.35 system-ui,"Malgun Gothic",sans-serif;color:#6b4a3a}
+.code{font:60px/1 Jua,sans-serif;letter-spacing:8px;color:var(--gold);margin:4px 0}
+#qr{background:#fff;padding:10px;border-radius:12px;width:180px;height:180px;margin:10px auto}#qr img,#qr canvas{width:160px;height:160px}
+.secret{background:var(--cream);color:var(--ink);text-align:center;min-height:128px;display:grid;place-content:center;width:100%;border-radius:18px;padding:14px;margin:14px 0}
+.secret big{display:block;font-size:32px;line-height:1.2}.secret small{font:15px system-ui,"Malgun Gothic",sans-serif}
+.secret.shut{background:var(--red);color:#fff}
+.timer{font:18px Jua,sans-serif;color:var(--gold)}
+.list div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.list div:last-child{border:0}
+.up{color:var(--gold);font-weight:700}.down{color:#ff9c92;font-weight:700}
+/* 화투 */
+.cards{display:flex;gap:8px;justify-content:center}
+.card{width:84px;height:130px;border-radius:9px;background:var(--cream);color:var(--ink);border:4px solid var(--red);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 2px;font-family:Jua,sans-serif;line-height:1}
+.card b{font-size:26px;font-weight:400}.card i{font-style:normal;font-size:34px}.card u{text-decoration:none;font-size:14px;border-radius:20px;padding:4px 9px;background:#ead9b7}
+.card.k u{background:var(--gold)}.card.t u{background:var(--red);color:#fff}
+.card.back{background:repeating-linear-gradient(45deg,#b41823 0 6px,#c92531 6px 12px);border-color:#8e1019}.card.back *{display:none}
+.mini .card{width:40px;height:60px;border-width:2px;border-radius:5px;padding:3px 0}.mini .card b{font-size:15px}.mini .card i{font-size:15px}.mini .card u{font-size:10px;padding:2px 5px}.mini .cards{gap:4px;min-height:60px}
+.seat{display:grid;grid-template-columns:88px 1fr auto;gap:10px;align-items:center;padding:8px;border-radius:12px;border:2px solid transparent}
+.seat.turn{border-color:var(--gold)}.seat.dead{opacity:.45}.seat .say{font:20px Jua,sans-serif;color:var(--gold);text-align:right}
+.pot{font:34px/1.1 Jua,sans-serif;color:var(--gold)}
+/* 경마 */
+.lane{position:relative;height:62px;border-bottom:2px dashed var(--line)}.lane .n{font-size:14px;color:var(--mute)}
+.lane .d{position:absolute;bottom:2px;left:0;font-size:34px;line-height:1;will-change:transform}.lane .d span{display:inline-block;transform:scaleX(-1)}
+.track{border-right:6px double var(--cream);padding-right:6px}
+.horse{display:grid;grid-template-columns:1fr auto;text-align:left}.horse small{font:15px system-ui,sans-serif}
+.nums{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.nums span{background:var(--bg);border-radius:8px;padding:4px 10px;font-weight:700}.nums .x{text-decoration:line-through;opacity:.45}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{white-space:nowrap;font-weight:700}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:18px Jua,sans-serif;color:var(--gold)}summary::before{content:"▸ ";white-space:pre}details[open] summary::before{content:"▾ "}
+.pop{animation:pop .35s}@keyframes pop{from{transform:scale(.85)}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div id="net" class="err hide" role="status"></div>
+  <div id="app"></div>
+</main>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="engine.js"></script>
+<script>
+const $ = s => document.querySelector(s), app = $('#app');
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const qs = new URLSearchParams(location.search), K = 'xmasparty' + (qs.get('s') || '') + '_';
+const load = k => { try { return JSON.parse(localStorage.getItem(K + k)) } catch (e) { return null } };
+const save = (k, v) => { try { v == null ? localStorage.removeItem(K + k) : localStorage.setItem(K + k, JSON.stringify(v)) } catch (e) {} };
+const PREFIX = 'xmasparty-kr-', hex = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
+const myId = load('id') || hex(); save('id', myId);
+
+let S = null, V = null, vAt = 0, code = '', role = '', peer = null, conn = null, lastRx = 0, joined = false;
+const links = new Map(); // 참가자 id → 연결
+const net = m => { $('#net').textContent = m || ''; $('#net').classList.toggle('hide', !m) };
+async function awake() { try { await navigator.wakeLock.request('screen') } catch (e) {} }
+
+/* ---------- 방장 ---------- */
+function host(saved, name) {
+  role = 'host'; awake();
+  if (saved) { S = saved.S; code = saved.code; S.players.forEach((p, i) => p.on = i === 0) }
+  else { S = E.create(); E.join(S, myId, name); code = String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000) }
+  openRoom(!saved); push();
+}
+function openRoom(fresh) {
+  const p = peer = new Peer(PREFIX + code); let opened = false;
+  p.on('open', () => { opened = true; net('') });
+  p.on('connection', c => {
+    c.on('data', d => {
+      if (!d || typeof d !== 'object') return;
+      c.seen = Date.now();
+      if (d.t === 'join') {
+        const name = String(d.name || '').trim().slice(0, 8); if (!name || typeof d.id !== 'string') return;
+        const i = d.id === myId ? '이 핸드폰은 방장이에요' : E.join(S, d.id, name);
+        if (typeof i === 'string') { c.send({ t: 'no', m: i }); return }
+        c.pid = d.id; const old = links.get(d.id); links.set(d.id, c); if (old && old !== c) old.close();
+        return push();
+      }
+      const i = S.players.findIndex(x => x.id === c.pid);
+      if (i < 1 || links.get(c.pid) !== c) return;
+      if (d.t === 'hb') return c.send({ t: 'hb' });
+      if (d.t === 'act' && E.act(S, i, d.a, Date.now())) push();
+    });
+    c.on('close', () => gone(c)); c.on('error', () => gone(c));
+  });
+  p.on('disconnected', () => { if (!p.destroyed) setTimeout(() => { if (!p.destroyed && p.disconnected) p.reconnect() }, 1500) });
+  p.on('error', e => {
+    if (e.type === 'unavailable-id') {
+      p.destroy();
+      if (fresh && !opened) { code = String(1000 + Math.floor(Math.random() * 9000)); openRoom(true); push() }
+      else { net('방을 다시 여는 중이에요…'); setTimeout(() => openRoom(false), 3000) }
+    } else if (e.type !== 'peer-unavailable') {
+      net('인터넷 연결이 불안해요. 다시 연결하는 중…');
+      if (p.destroyed || !opened) { p.destroy(); setTimeout(() => openRoom(fresh), 4000) }
+    }
+  });
+}
+function gone(c) {
+  if (!c.pid || links.get(c.pid) !== c) return;
+  links.delete(c.pid); const p = S.players.find(x => x.id === c.pid); if (p) p.on = false; push();
+}
+function push() {
+  const now = Date.now();
+  save('host', { S, code, at: now });
+  S.players.forEach((p, i) => { const c = links.get(p.id); if (i && c && c.open) try { c.send({ t: 'v', v: E.view(S, i, now) }) } catch (e) {} });
+  got(E.view(S, 0, now));
+}
+setInterval(() => {
+  if (role === 'host') {
+    if (E.tick(S, Date.now())) push();
+    for (const c of [...links.values()]) if (Date.now() - c.seen > 15000) { gone(c); c.close() }
+  }
+  const t = $('#left'); if (t && V && V.G) t.textContent = Math.ceil(Math.max(0, V.G.left - (Date.now() - vAt)) / 1000) + '초';
+}, 300);
+
+/* ---------- 참가자 ---------- */
+let tryNo = 0;
+function join(c, name) {
+  role = 'guest'; code = c; awake(); const no = ++tryNo;
+  if (peer) peer.destroy();
+  const p = peer = new Peer(); conn = null; lastRx = Date.now();
+  p.on('open', () => {
+    if (no !== tryNo) return;
+    const k = conn = p.connect(PREFIX + c, { reliable: true });
+    k.on('open', () => k.send({ t: 'join', id: myId, name }));
+    k.on('data', d => {
+      if (no !== tryNo) return; lastRx = Date.now();
+      if (d.t === 'no') { tryNo++; role = ''; p.destroy(); net(''); home(d.m) }
+      if (d.t === 'v') { joined = true; net(''); save('seat', { code: c, name, at: Date.now() }); got(d.v) }
+    });
+    k.on('close', () => again(no, c, name));
+  });
+  p.on('error', e => {
+    if (no !== tryNo) return;
+    if (e.type === 'peer-unavailable' && !joined) { tryNo++; role = ''; p.destroy(); net(''); home('방 번호를 찾을 수 없어요. 번호를 다시 확인해 주세요') }
+    else again(no, c, name);
+  });
+}
+function again(no, c, name) {
+  if (no !== tryNo) return; tryNo++;
+  net('연결이 끊겼어요. 다시 들어가는 중…'); const mark = tryNo;
+  setTimeout(() => { if (mark === tryNo) join(c, name) }, 2000);
+}
+setInterval(() => {
+  if (role !== 'guest') return;
+  if (conn && conn.open) try { conn.send({ t: 'hb' }) } catch (e) {}
+  if (Date.now() - lastRx > 14000) { const s = load('seat'); again(tryNo, code, joined && s ? s.name : pendingName) }
+}, 4000);
+let pendingName = '';
+document.addEventListener('visibilitychange', () => { if (!document.hidden && role) awake() });
+
+function act(a) {
+  if (role === 'host') { if (E.act(S, 0, a, Date.now())) push() }
+  else if (conn && conn.open) conn.send({ t: 'act', a });
+}
+
+/* ---------- 화면 ---------- */
+let peek = false, gid = '', bid = 1, inRules = false, myTurn = false;
+function got(v) {
+  V = v; vAt = Date.now();
+  const id = v.G ? v.G.id : ''; if (id !== gid) { gid = id; peek = false; bid = 1; scrollTo(0, 0) }
+  const t = !!(v.G && v.G.opts); if (t && !myTurn && navigator.vibrate) try { navigator.vibrate(120) } catch (e) {}
+  myTurn = t; draw();
+}
+const nm = i => esc(V.players[i].name) + (i === V.me ? ' (나)' : '');
+const timer = () => V.G.left ? '<span class="timer" id="left"></span>' : '';
+const strip = () => `<div class="strip">${V.players.map((p, i) => `<div class="${i === V.me ? 'me' : ''} ${p.on ? '' : 'off'}"><span>${esc(p.name)}${p.on ? '' : ' 끊김'}</span><b>${p.chips}</b></div>`).join('')}</div>`;
+const sign = n => `<span class="${n > 0 ? 'up' : n < 0 ? 'down' : 'mute'}">${n > 0 ? '+' : ''}${n}</span>`;
+const secret = (body, what) => `<button class="secret ${peek ? '' : 'shut'}" data-peek>${peek ? `<span>${body}</span><small>누르면 다시 가려요</small>` : `<big>눌러서 ${what} 보기</big><small>옆 사람에게 안 보이게 조심하세요</small>`}</button>`;
+const GAMES = [['liar', '🤥', '라이어 게임', '한 명만 제시어를 몰라요. 말 속에서 거짓말쟁이 찾기'], ['sutda', '🎴', '섯다', '화투 두 장의 족보와 배짱 싸움'], ['auction', '🎁', '눈치 경매', '대박일까 꽝일까, 산타 선물상자 몰래 입찰'], ['race', '🦌', '산타 경마', '1등 할 순록을 고르고 응원하기']];
+
+function home(msg) {
+  const h = load('host'), s = load('seat'), r = qs.get('r') || (s ? s.code : ''), fresh = h && Date.now() - h.at < 12 * 3600e3;
+  app.innerHTML = `<h1>크리스마스<br>파티 게임</h1><p class="mute">라이어 게임, 섯다, 눈치 경매, 산타 경마를 핸드폰으로 같이 해요. 3~4명이 딱 좋아요.</p>
+  ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
+  <label for="name">내 이름</label><input id="name" maxlength="8" autocomplete="off" placeholder="예: 민수" value="${esc(s ? s.name : h && h.S.players[0] ? h.S.players[0].name : '')}">
+  <label for="code">방 번호</label><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="방장이 알려 준 숫자 4개" value="${esc(r)}">
+  <div class="stack"><button id="bJoin">방에 들어가기</button>
+  ${fresh && !qs.get('r') ? `<button class="alt" id="bBack">하던 방 이어서 열기 (${esc(h.code)})</button>` : ''}
+  <button class="line" id="bHost">내가 방 만들기</button></div>
+  <p class="mute" style="margin-top:14px">한 명만 방을 만들고 나머지는 방 번호로 들어오세요. 방장은 게임하는 동안 이 화면을 켜 두어야 해요.</p>`;
+  const name = () => { const n = $('#name').value.trim(); if (!n) { $('#name').focus(); net('이름을 적어 주세요') } else net(''); return n };
+  $('#bJoin').onclick = () => {
+    const n = name(), c = $('#code').value.trim(); if (!n) return;
+    if (!/^\d{4}$/.test(c)) return net('방 번호 숫자 4개를 적어 주세요');
+    pendingName = n; joined = false; app.innerHTML = '<h1>들어가는 중…</h1><p class="mute">몇 초 걸릴 수 있어요.</p><button class="line" onclick="location.reload()">취소</button>'; join(c, n);
+  };
+  $('#bHost').onclick = () => { const n = name(); if (n) host(null, n) };
+  if ($('#bBack')) $('#bBack').onclick = () => host(h);
+}
+
+function draw() {
+  if (!V) return;
+  const ranges = document.activeElement && document.activeElement.id === 'bid';
+  app.innerHTML = V.G ? strip() + ({ liar, auction, race, sutda })[V.G.type](V.G) + (V.G.ph === 'result' ? result(V.G) : V.me === 0 ? '<button class="line small" data-cancel style="margin-top:20px">이 판 취소하기</button>' : '') : lobby();
+  if ($('#qr') && window.QRCode) try { new QRCode($('#qr'), { text: link(), width: 160, height: 160 }) } catch (e) {}
+  if ($('#bid')) { $('#bid').oninput = e => { bid = +e.target.value; $('#bidN').textContent = bid; $('#bidT').textContent = bidText() }; if (ranges) $('#bid').focus() }
+  if ($('#rules')) $('#rules').ontoggle = e => inRules = e.target.open;
+  if (V.G && V.G.run) requestAnimationFrame(runRace);
+}
+const link = () => location.origin + location.pathname + '?r=' + code;
+function lobby() {
+  const boss = V.me === 0;
+  return `<div class="box c"><p class="mute" style="margin:0">방 번호</p><div class="code">${esc(code)}</div>
+    ${boss && V.round === 0 ? '<div id="qr"></div><p class="mute">핸드폰 카메라로 찍으면 바로 들어와요</p>' : ''}
+    ${boss ? '<button class="alt small" data-share>초대 주소 보내기</button>' : ''}</div>
+  ${strip()}
+  ${boss ? `<h2>무슨 게임 할까요?</h2><div class="stack">${GAMES.map(([g, i, n, d]) => `<button class="game" data-start="${g}" ${V.can[g] ? 'disabled' : ''}><i>${i}</i><span>${n}<small>${V.can[g] || d}</small></span></button>`).join('')}</div>`
+    : '<h2 class="c">방장이 게임을 고르고 있어요</h2>'}
+  ${settle()}
+  ${boss && V.round === 0 ? `<div class="box"><h3>칩 1개는 얼마로 할까요?</h3><div class="two">${[0, 10, 50, 100].map(w => `<button class="${V.won === w ? '' : 'line'}" data-won="${w}">${w ? w + '원' : '재미로만'}</button>`).join('')}</div></div>` : ''}
+  ${boss && V.round ? '<button class="line" data-reset>칩 100개씩 다시 시작</button>' : ''}`;
+}
+function settle() {
+  const w = V.won, won = n => w ? (n * w).toLocaleString() + '원' : n + '개';
+  return `<div class="box"><h3>정산</h3>${V.settle.length ? `<div class="list">${V.settle.map(x => `<div><span>${nm(x.from)} → ${nm(x.to)}</span><b>${won(x.n)}</b></div>`).join('')}</div>` : '<p class="mute" style="margin:0">아직 주고받을 것이 없어요.</p>'}
+  <p class="mute" style="margin:8px 0 0">모두 칩 100개로 시작${w ? ` · 칩 1개 ${w}원 · 한 사람이 최대 ${(100 * w).toLocaleString()}원까지만 잃어요` : ''}</p></div>`;
+}
+function result(g) {
+  return `${V.me === 0 ? `<div class="two"><button data-start="${g.type}" ${g.again ? 'disabled' : ''}>한 판 더</button><button class="alt" data-menu>다른 게임·정산</button></div>${g.again ? `<p class="mute">${g.again}</p>` : ''}` : '<p class="c mute">방장이 다음 판을 고르고 있어요</p>'}
+  <div class="box"><h3>이번 판 칩</h3><div class="list">${V.players.map((p, i) => `<div><span>${nm(i)}</span>${sign(g.delta[i])}</div>`).join('')}</div></div>`;
+}
+const head = (t, d) => `<div class="row"><h2>${t}</h2>${timer()}</div>${d ? `<p class="mute">${d}</p>` : ''}`;
+const done = g => `<div class="c pop"><h2 style="font-size:34px">${esc(g.title)}</h2><p>${esc(g.text)}</p></div>`;
+const waiting = (g, sent) => `<p class="c mute">${g.seats.length - sent.length}명을 기다리고 있어요</p>`;
+
+function liar(g) {
+  if (g.ph === 'result') return done(g) + `<div class="box"><h3>누가 누구를 골랐을까</h3><div class="list">${g.seats.map(i => `<div><span>${nm(i)}</span><span>${g.votes[i] == null ? '투표 안 함' : esc(V.players[g.votes[i]].name)}</span></div>`).join('')}</div></div>`;
+  const card = g.mine ? secret(g.isLiar ? `<small>종류: ${g.cat}</small><big>당신이 라이어!</big>` : `<small>종류: ${g.cat}</small><big>${g.word}</big>`, '내 제시어') : '<p class="mute">이번 판은 구경하고 있어요.</p>';
+  if (g.ph === 'talk') {
+    const n = g.seats.length, who = g.seats[g.at % n];
+    return head('라이어 게임', `제시어를 한마디로 설명하세요. 두 바퀴 돌아요. 라이어에게 들키지 않게!`) + card +
+      `<div class="box c"><p class="mute" style="margin:0">${Math.floor(g.at / n) + 1}바퀴째 · 지금 말할 사람</p><h2 style="font-size:38px">${nm(who)}</h2>${who === V.me || V.me === 0 ? `<button data-next="${g.at}">${who === V.me ? '말했어요' : '다음 사람으로'}</button>` : ''}</div>
+      <p class="mute">순서: ${g.seats.map(nm).join(' → ')}</p>`;
+  }
+  if (g.ph === 'vote') return head('라이어는 누구?', '충분히 이야기한 뒤에 고르세요. 한 번 고르면 못 바꿔요.') + card +
+    (g.mine ? g.myVote == null ? `<div class="stack">${g.seats.filter(i => i !== V.me).map(i => `<button class="alt" data-vote="${i}">${nm(i)}</button>`).join('')}</div>` : `<h2 class="c">${nm(g.myVote)} 님을 골랐어요</h2>` + waiting(g, g.voted) : waiting(g, g.voted));
+  return head(`라이어는 ${nm(g.liar)}!`, g.isLiar ? '들켰어요. 제시어를 맞히면 칩을 안 내도 돼요.' : '라이어가 제시어를 고르고 있어요. 힌트 주지 마세요!') +
+    (g.choices ? `<div class="two">${g.choices.map(w => `<button class="alt" data-guess="${w}">${w}</button>`).join('')}</div>` : '');
+}
+const boxT = b => b > 0 ? `+${b}` : b;
+const bidText = () => bid ? `낙찰되면 나머지 사람에게 ${bid}개씩, 모두 ${bid * (V.G.seats.length - 1)}개를 줘요` : '이번 상자는 포기해요';
+function auction(g) {
+  if (g.ph === 'result') return done(g) + `<div class="box c"><div style="font-size:60px;line-height:1.2">${g.box > 0 ? '🎁' : '🪨'}</div><h2>상자 속: ${boxT(g.box)}</h2><p class="mute" style="margin:0">${g.win < 0 ? '아무도 열지 못했어요.' : g.box > 0 ? `모두에게서 ${g.box}개씩 받아요.` : g.box < 0 ? `모두에게 ${-g.box}개씩 더 줘요.` : '텅 비었어요!'}</p></div>
+    <div class="box"><h3>적은 금액</h3><div class="list">${g.seats.map(i => `<div><span>${nm(i)}</span><b>${g.bids[i] == null ? '시간 초과' : g.bids[i] || '포기'}</b></div>`).join('')}</div></div>`;
+  return head('눈치 경매', '가장 높은 금액을 쓴 사람이 상자를 열어요. 금액이 똑같이 겹친 사람들은 모두 탈락!') +
+    `<div class="box"><h3>상자 속에 있을 수 있는 것</h3><div class="nums">${g.boxes.map(b => `<span class="${peek && b === g.hint ? 'x' : ''}">${boxT(b)}</span>`).join('')}</div><p class="mute" style="margin:10px 0 0">+7이면 모두에게서 7개씩 받고, -4면 모두에게 4개씩 줘요.</p></div>` +
+    (g.mine ? secret(`<small>산타의 귓속말</small><big>${boxT(g.hint)}은 아니야</big>`, '산타 귓속말') +
+      (g.myBid == null ? `<div class="box c"><div class="pot" id="bidN">${bid = Math.min(bid, g.max)}</div><input type="range" id="bid" min="0" max="${g.max}" value="${bid}" aria-label="입찰 금액"><p id="bidT">${bidText()}</p><button data-bid>이 금액으로 몰래 내기</button></div>` : `<h2 class="c">${g.myBid ? g.myBid + '개로 냈어요' : '포기했어요'}</h2>` + waiting(g, g.sent)) : waiting(g, g.sent));
+}
+function race(g) {
+  if (g.ph === 'pick') return head('산타 경마', `1등 할 순록을 고르세요. ${g.stake}개씩 걸고, 맞힌 사람끼리 나눠 가져요. 남들이 안 고른 순록일수록 많이 따요.`) +
+    (g.mine && g.myPick == null ? `<div class="stack">${E.DEER.map((d, i) => `<button class="alt horse" data-pick="${i}"><span>🦌 ${d}</span><small>1등 확률 ${g.odds[i]}%</small></button>`).join('')}</div>` : (g.mine ? `<h2 class="c">${E.DEER[g.myPick]} 선택!</h2>` : '') + waiting(g, g.sent));
+  const on = g.ph === 'run';
+  return (on ? `<h2>달려라!</h2>` : done(g)) + `<div class="box"><div class="track">${E.DEER.map((d, i) => `<div class="lane"><span class="n">${d}${g.first === i ? ' 🏆' : ''} · ${g.seats.filter(s => g.pick[s] === i).map(s => esc(V.players[s].name)).join(', ') || '아무도 안 고름'}</span><div class="d" id="d${i}"><span>🦌</span></div></div>`).join('')}</div></div>`;
+}
+function runRace() {
+  const g = V && V.G; if (!g || !g.run || !$('#d0')) return;
+  const t = g.ph === 'run' ? Math.min(10, Math.max(0, (11500 - g.left + Date.now() - vAt) / 1050)) : 10, k = Math.min(9, Math.floor(t));
+  g.run.forEach((r, i) => { const e = $('#d' + i), x = r[k] + (r[k + 1] - r[k]) * (t - k); e.style.transform = `translateX(${x * (e.parentNode.clientWidth - 46)}px) translateY(${t < 10 ? -Math.abs(Math.sin(Date.now() / 90 + i)) * 5 : 0}px)` });
+  if (t < 10) requestAnimationFrame(runRace);
+}
+const FLOWER = ['', '🌲', '🐦', '🌸', '🌿', '🌱', '🌺', '🐗', '🌕', '🌼', '🍁'];
+const card = c => c ? `<div class="card ${c.k === '광' ? 'k' : c.k === '띠' ? 't' : ''}"><b>${c.m}월</b><i>${FLOWER[c.m]}</i><u>${c.k === '열' ? '열끗' : c.k}</u></div>` : '<div class="card back"></div>';
+function sutda(g) {
+  const end = g.ph === 'result', me = g.mine ? g.cards[V.me] : [], o = g.opts;
+  const seats = `<div class="box mini">${g.seats.map(i => `<div class="seat ${g.turn === i ? 'turn' : ''} ${g.live[i] ? '' : 'dead'}"><div class="cards">${g.cards[i].map(c => card(i === V.me && !peek && g.ph === 'bet' ? 0 : c)).join('')}</div><div><b>${nm(i)}</b>${g.seon === i ? ' · 선' : ''}<br><span class="mute">낸 칩 ${g.put[i]}</span></div><div class="say">${end || g.ph === 'redo' ? g.live[i] ? i === V.me || g.cards[i][0] ? g.names[i] || '' : '승리' : '다이' : g.say[i] || (g.turn === i ? '고민 중' : '')}</div></div>`).join('')}</div>`;
+  const top = end ? done(g) : g.ph === 'redo' ? head('구사! 다시 칩니다', '판돈은 그대로 두고 살아 있는 사람끼리 패를 새로 받아요.') : `<div class="row"><div><span class="mute">판돈</span><div class="pot">${g.pot}</div></div><div style="text-align:right"><span class="mute">${g.street === 1 ? '첫 번째 패' : '두 번째 패'}</span><br>${timer()}</div></div>`;
+  const mine = g.mine && g.ph === 'bet' ? `<button class="secret ${peek ? '' : 'shut'}" data-peek>${peek ? `<span class="cards">${me.map(card).join('')}</span><span class="jua" style="font-size:26px;margin-top:8px">${g.names[V.me] || '한 장 더 받아요'}</span>` : '<big>눌러서 내 패 보기</big><small>옆 사람에게 안 보이게 조심하세요</small>'}</button>` : '';
+  const b = (k, t, n, c = 'alt') => `<button class="${c}" data-sutda="${k}">${t}${n ? ` <small>(${n}개)</small>` : ''}</button>`;
+  const btn = o ? `<div class="two">${b('call', o.check ? '체크' : o.need >= V.players[V.me].chips ? '올인 콜' : '콜', o.need, '')}${o.bbing ? b('bbing', '삥', o.bbing) : ''}${o.ddadang ? b('ddadang', '따당', o.ddadang) : ''}${o.half ? b('half', '하프', o.half) : ''}${o.check ? '' : b('die', '다이', 0, 'line')}</div>` : g.ph === 'bet' ? `<p class="c mute">${nm(g.turn)} 님 차례예요</p>` : '';
+  return top + mine + btn + seats + (end ? '' : rules());
+}
+const rules = () => `<details id="rules" class="box" ${inRules ? 'open' : ''}><summary>족보와 베팅 보기</summary><table>
+<tr><td>38광땡</td><td>3광+8광. 가장 높아요</td></tr><tr><td>18·13광땡</td><td>1광+8광, 1광+3광</td></tr><tr><td>장땡~1땡</td><td>같은 달 두 장. 10땡이 장땡</td></tr>
+<tr><td>알리</td><td>1+2</td></tr><tr><td>독사</td><td>1+4</td></tr><tr><td>구삥</td><td>1+9</td></tr><tr><td>장삥</td><td>1+10</td></tr><tr><td>장사</td><td>4+10</td></tr><tr><td>세륙</td><td>4+6</td></tr>
+<tr><td>갑오~망통</td><td>두 장을 더한 끝자리. 9가 갑오, 0이 망통</td></tr>
+<tr><td>땡잡이</td><td>3광+7열끗. 1땡~9땡을 이겨요. 없으면 망통</td></tr><tr><td>암행어사</td><td>4열끗+7열끗. 13·18광땡을 이겨요. 없으면 1끗</td></tr>
+<tr><td>구사</td><td>4+9. 가장 높은 패가 알리 이하면 다시 쳐요. 둘 다 열끗이면 9땡 이하까지. 아니면 3끗</td></tr></table>
+<table style="margin-top:12px"><tr><td>체크</td><td>칩을 안 내고 넘기기</td></tr><tr><td>콜</td><td>앞사람만큼 내기</td></tr><tr><td>삥</td><td>기본 ${E.ANTE}개 걸기</td></tr><tr><td>따당</td><td>앞사람의 두 배 걸기</td></tr><tr><td>하프</td><td>판돈의 절반을 더 걸기</td></tr><tr><td>다이</td><td>포기하기</td></tr></table></details>`;
+
+app.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+  if ('peek' in d) { peek = !peek; return draw() }
+  if (d.start) return act({ t: 'start', g: d.start });
+  if ('menu' in d) return act({ t: 'menu' });
+  if ('cancel' in d) { if (confirm('이 판을 취소하고 칩을 판 시작 전으로 돌릴까요?')) act({ t: 'cancel' }); return }
+  if ('reset' in d) { if (confirm('지금까지의 정산이 지워져요. 칩 100개씩 새로 시작할까요?')) act({ t: 'reset' }); return }
+  if (d.won) return act({ t: 'won', v: +d.won });
+  if (d.next) return act({ t: 'next', at: +d.next });
+  if (d.vote) return act({ t: 'vote', v: +d.vote });
+  if (d.guess) return act({ t: 'guess', v: d.guess });
+  if ('bid' in d) return act({ t: 'bid', v: bid });
+  if (d.pick) return act({ t: 'pick', v: +d.pick });
+  if (d.sutda) return act({ t: 'sutda', v: d.sutda });
+  if ('share' in d) {
+    const x = { title: '크리스마스 파티 게임', text: `파티 게임 방 번호 ${code}`, url: link() };
+    try { if (navigator.share) await navigator.share(x); else { await navigator.clipboard.writeText(x.text + '\n' + x.url); b.textContent = '주소를 복사했어요' } } catch (err) {}
+  }
+});
+home();
+if (typeof Peer === 'undefined') net('인터넷 연결이 필요해요. 연결한 뒤 새로고침해 주세요.');
+</script>
+</body>
+</html>
