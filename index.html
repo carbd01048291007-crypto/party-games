@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#123a2c">
+<meta name="theme-color" content="#1a0616">
 <title>크리스마스 파티 게임</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.min.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
 <style>
 :root{--bg:#123a2c;--deep:#0b271d;--line:#2d5e4a;--red:#d3222f;--cream:#fff3d9;--ink:#26160f;--gold:#f4b82e;--mute:#a9c7b8}
 *{box-sizing:border-box;min-width:0}
@@ -80,19 +81,80 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:18px
 .lab3 .turn,.lab3 .win{border-color:var(--gold)}.lab3 .dead{opacity:.5}
 .pop{animation:pop .35s}@keyframes pop{from{transform:scale(.85)}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
+/* ===== 크리스마스 꾸밈 ===== */
+:root{--bg:#1a0616;--deep:#2a0a1c;--line:#9a6a3c;--red:#d8152d;--cream:#fff1d6;--ink:#3a0a14;--gold:#ffc94d;--mute:#e3c3b2;--foil:linear-gradient(180deg,#fffbe0 0%,#ffd95e 38%,#d88b12 56%,#ffe28a 78%,#fff4c4 100%)}
+html{background:#0c0720}
+body{background:radial-gradient(120% 60% at 50% 0,#5c1030 0,#2a0a2c 42%,#0c0720 100%) fixed;min-height:100vh}
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+main{position:relative}
+#wire{display:block;width:calc(100% + 32px);margin:-12px -16px 0;height:54px;overflow:visible;position:relative;z-index:3;pointer-events:none}
+#wire .b{animation:tw 1.5s infinite}#wire .b1{animation-delay:-.4s}#wire .b2{animation-delay:-.8s}#wire .b3{animation-delay:-1.2s}@keyframes tw{0%,100%{opacity:1}50%{opacity:.28}}
+h1,.foil,.pop h2{font-family:"Black Han Sans",Jua,sans-serif;background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #7a1020) drop-shadow(0 4px 10px #000a)}
+h1{font-size:clamp(46px,14.5vw,66px);line-height:1;text-align:center;margin:0}.pop h2{font-size:clamp(34px,11vw,46px)!important;line-height:1.12;padding:2px 0}
+h2,h3{color:#fff6e2}h3{color:var(--gold)}
+button{border-radius:16px;background:linear-gradient(180deg,#ff5a5f 0,#e0152f 48%,#a80a20 52%,#cf1530 100%);box-shadow:0 0 0 2px #ffd56b,0 0 0 3px #7a3a0a,0 5px 0 3px #5a0614,0 9px 16px #0008,inset 0 1px 0 #ffffff90;text-shadow:0 1px 2px #5a0010;letter-spacing:.01em}
+button:active{transform:translateY(4px);box-shadow:0 0 0 2px #ffd56b,0 0 0 3px #7a3a0a,0 1px 0 3px #5a0614,inset 0 1px 0 #ffffff90}
+button.alt{background:linear-gradient(180deg,#fffdf0 0,#ffe6a4 48%,#f3be4a 52%,#ffdf8c 100%);color:#5a0c18;text-shadow:0 1px 0 #fff8;box-shadow:0 0 0 2px #fff3c4,0 0 0 3px #9a5a10,0 5px 0 3px #7a4208,0 9px 16px #0008}
+button.line{background:linear-gradient(180deg,#4a1430cc,#260a1ecc);color:var(--cream);box-shadow:inset 0 0 0 1.5px #d9a04a,0 4px 12px #0006;text-shadow:none}
+button:disabled{filter:saturate(.55)}
+.two,.stack{gap:15px}
+.box{background:linear-gradient(180deg,#48122cdd,#220920ee);border-radius:20px;box-shadow:inset 0 0 0 1.5px #d9a04a99,inset 0 1px 0 2px #ffffff14,0 10px 26px #0007}
+.list div,td{border-color:#d9a04a40}
+input{border:0;box-shadow:inset 0 0 0 2px #d9a04a;background:#1c0616}input[type=range]{box-shadow:none;background:none}
+.snd{margin:0 0 10px;position:relative;z-index:4}.snd button{min-height:44px;color:var(--mute);padding:4px 13px;font-size:15px}.snd .on{color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold),0 0 14px #ffb52e55}
+.err{background:linear-gradient(180deg,#ffe08a,#f3b02e);color:#4a0a14}
+/* 자리 */
+.strip{gap:8px;padding:14px 16px 18px;margin:-12px -16px 2px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
+.strip div{background:linear-gradient(180deg,#5a1632,#2a0a20);border:0;border-radius:16px;box-shadow:inset 0 0 0 1.5px #d9a04a80,0 5px 12px #0007;padding:5px 8px 6px;display:grid;justify-items:center;line-height:1.2}
+.strip .me{box-shadow:inset 0 0 0 2.5px var(--gold),0 0 18px #ffb52e66}.strip img,.strip i{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#ffdf9a,#a81c34 75%);box-shadow:0 0 0 2px #ffd56b,0 2px 6px #000a;margin-bottom:4px;display:block}
+.strip b{font:22px/1.1 "Black Han Sans",Jua,sans-serif;text-shadow:0 1px 3px #000}.strip span{max-width:100%}
+.pot,.timer,.code{font-family:"Black Han Sans",Jua,sans-serif;text-shadow:0 0 16px #ffb52e88,0 2px 2px #0009}.pot{font-size:40px}.timer{font-size:22px}
+.play .strip img,.play .strip i{width:36px;height:36px}.play .strip{margin-bottom:-6px}.play .snd{margin:-10px 0 6px}
+/* 게임 고르기 */
+.game{grid-template-columns:78px 1fr;padding:8px 14px 8px 8px;border-radius:20px;background:linear-gradient(100deg,#8a1230 0,#5a1036 46%,#2c1050 100%);color:#fff6e2;text-shadow:0 2px 3px #0008;position:relative;overflow:hidden}
+.game::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,#ffffff38 50%,transparent 60%);transform:translateX(-100%);animation:sh 5s infinite}@keyframes sh{70%,100%{transform:translateX(100%)}}
+.stack .game:nth-child(even){background:linear-gradient(100deg,#0b6a45 0,#0d4650 50%,#1c1450 100%)}.stack .game:nth-child(2)::after{animation-delay:.5s}.stack .game:nth-child(3)::after{animation-delay:1s}.stack .game:nth-child(4)::after{animation-delay:1.5s}.stack .game:nth-child(5)::after{animation-delay:2s}.stack .game:nth-child(6)::after{animation-delay:2.5s}
+.game span{font:27px/1.15 "Black Han Sans",Jua,sans-serif;color:#ffe08a}.game small{color:#ffeede;font-size:14px;margin-top:3px;text-shadow:0 1px 2px #000a}.game i{font-size:44px}.game img{width:78px;height:78px;display:block;filter:drop-shadow(0 4px 6px #0009)}
+.horse{align-items:center;padding:5px 16px 5px 8px}.dn{display:flex;align-items:center;gap:10px;font-size:23px}.dn img{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,#7fd0ff,#1c3a8a);box-shadow:0 0 0 2px #c98a12}
+.secret,.secret.shut{box-shadow:0 0 0 2px #ffd56b,0 0 0 3px #7a3a0a,0 6px 0 3px #5a0614,0 12px 20px #0008}.secret{background:linear-gradient(180deg,#fffdf0,#ffe6b0);text-shadow:none}.secret.shut{background:radial-gradient(circle at 50% 0,#ff5a5f,#c00f28 60%,#8a0a1c);text-shadow:0 2px 3px #5a0010}.secret big{font-family:"Black Han Sans",Jua,sans-serif}
+.nums span{background:linear-gradient(180deg,#fff6d6,#f3c35a);color:#5a0c18}
+.horse small,.now h2{text-shadow:none}.now{background:linear-gradient(#2a0a24 80%,#2a0a2400)}
+/* 100개 뽑기판 */
+.pan{gap:6px;margin:0 -8px}.pan button{border-radius:9px;min-height:42px;font-size:17px;text-shadow:0 1px 2px #0007;box-shadow:inset 0 0 0 1.5px #ffd56bcc,inset 0 2px 0 2px #ffffff30,0 3px 0 #0006;background:linear-gradient(160deg,#f0364a,#a80c22);color:#fff3d0}
+.pan button:nth-child(3n+2){background:linear-gradient(160deg,#1fa566,#0a5a38)}.pan button:nth-child(3n){background:linear-gradient(160deg,#ffe59a,#e09a1e);color:#5a0c18;text-shadow:none}
+.pan .o,.pan button.o:nth-child(n){background:#160414;color:var(--mute);box-shadow:inset 0 2px 6px #000,inset 0 0 0 1px #d9a04a50;font-size:19px}.pan button.new:nth-child(n){box-shadow:0 0 0 2.5px var(--gold),0 0 16px #ffb52e}
+.pan.wait button:not(.o){opacity:.72}.pan button:disabled,.cols button:disabled{filter:none}
+.cols button{border-radius:12px;font-size:16px;box-shadow:0 0 0 1.5px #fff3c4,0 3px 0 1px #0007;text-shadow:none}.cols{gap:8px;margin-bottom:10px}
+/* 무대 */
+.stage{margin:0 -12px 16px;border-radius:22px;background:radial-gradient(circle at 50% 40%,#5a1636,#14061c);box-shadow:0 0 0 2px #ffd56b,0 0 0 4px #7a3a0a,0 0 0 5.5px #ffd56b,0 0 34px #ffa52e50,0 14px 30px #000a}
+.stage::after{content:"";position:absolute;inset:0;border-radius:22px;box-shadow:inset 0 0 40px #0009;pointer-events:none}.box .stage{margin:0}
+.stage.hero{margin:-124px -16px 0;height:calc(var(--h) + 98px);border-radius:0;box-shadow:none;background:linear-gradient(#0b1040,#3a4a9a);-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent)}.stage.hero::after{box-shadow:none}
+.title{position:relative;margin:-92px 0 14px;text-align:center;z-index:2}.title p{margin:10px 0 0;color:#ffeeda;text-shadow:0 1px 4px #000}
+.lab3 div{background:linear-gradient(180deg,#5a1230ee,#1f0718ee);border:0;box-shadow:inset 0 0 0 1.5px #d9a04a,0 3px 8px #0009;border-radius:11px}.lab3 b{color:#fff1d0}.lab3 .turn,.lab3 .win{box-shadow:inset 0 0 0 2.5px var(--gold),0 0 18px #ffb52eaa}
+/* 승리 연출 */
+#cele{position:fixed;inset:0;z-index:50;pointer-events:none;display:grid;place-content:center;justify-items:center;overflow:hidden;animation:cf 2.9s both}@keyframes cf{0%{opacity:0}7%,80%{opacity:1}100%{opacity:0}}
+#cele::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#1a0414b0,#05020acc)}
+#cele .ry{position:absolute;left:50%;top:50%;width:190vmax;height:190vmax;margin:-95vmax;background:repeating-conic-gradient(#ffcf5a55 0 7deg,transparent 7deg 18deg);-webkit-mask:radial-gradient(circle,#000 4%,transparent 42%);mask:radial-gradient(circle,#000 4%,transparent 42%);animation:sp 16s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+#cele canvas{position:absolute;inset:0;width:100%;height:100%}
+#cele b{position:relative;font:clamp(76px,27vw,150px)/1 "Black Han Sans",Jua,sans-serif;font-weight:400;background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #b3122a) drop-shadow(0 6px 0 #5a0614) drop-shadow(0 0 26px #ffa52e);animation:zm .6s cubic-bezier(.2,1.7,.4,1) both;padding:0 .06em}@keyframes zm{from{transform:scale(3.2) rotate(-9deg);opacity:0}}
+#cele span{position:relative;font:clamp(28px,9vw,46px)/1.2 "Black Han Sans",Jua,sans-serif;color:#fff;text-shadow:0 2px 0 #7a0a1c,0 0 16px #ff8a2e;animation:zm .5s .25s cubic-bezier(.2,1.5,.4,1) both}
+#cele.sad b{font-size:clamp(50px,16vw,90px);background-image:linear-gradient(#fff,#a9c4ee);filter:drop-shadow(0 4px 0 #1c2a5a)}#cele.sad .ry{display:none}
+@media(prefers-reduced-motion:reduce){#wire .b,.game::after,#cele *{animation:none}}
 </style>
 </head>
 <body>
+<canvas id="snow" aria-hidden="true"></canvas>
 <main>
+  <svg id="wire" viewBox="0 0 400 54" preserveAspectRatio="none" aria-hidden="true"></svg>
   <div class="snd"><button class="line small" id="b3d"></button><button class="line small" id="bBgm"></button><button class="line small" id="bFx"></button></div>
   <div id="net" class="err hide" role="status"></div>
   <div id="app"></div>
 </main>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="engine.js?v=8"></script>
-<script src="sound.js?v=8"></script>
-<script src="scene3d.js?v=8"></script>
+<script src="engine.js?v=10"></script>
+<script src="sound.js?v=10"></script>
+<script src="scene3d.js?v=10"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -289,14 +351,34 @@ function act(a) {
 /* ---------- 3D ---------- */
 G3.on = (load('snd') || {}).d3 !== false;
 const ui3 = () => { const on = G3.on && !G3.failed; $('#b3d').textContent = on ? '3D 켜짐' : '3D 꺼짐'; $('#b3d').classList.toggle('on', on); $('#b3d').setAttribute('aria-pressed', on) };
-const start3 = () => { if (G3.on) G3.load().then(() => draw()).catch(ui3) };
-G3.onfail = () => { ui3(); draw() };
-$('#b3d').onclick = () => { if (G3.failed) return location.reload(); G3.on = !G3.on; save('snd', { ...load('snd'), d3: G3.on }); ui3(); if (!G3.on) G3.off(); draw(); start3() };
+const again = () => V ? draw() : mount3();
+const start3 = () => { if (G3.on) G3.load().then(() => { again(); return G3.makeIcons(src) }).then(again).catch(e => { console.warn(e); ui3(); if (!V) home(); else draw() }) };
+const hero = h => G3.on && !G3.failed ? `<div class="stage hero" id="stage" style="--h:${h}" role="img" aria-label="눈 덮인 크리스마스 마을"></div>` : '';
+G3.onfail = () => { ui3(); V ? draw() : home() };
+$('#b3d').onclick = () => { if (G3.failed) return location.reload(); G3.on = !G3.on; save('snd', { ...load('snd'), d3: G3.on }); ui3(); if (!G3.on) G3.off(); V ? draw() : home(); start3() };
 const stage = (h, what) => G3.use() ? `<div class="stage" id="stage" style="--h:${h}" role="group" aria-label="${what}"></div>` : '';
 const TKC = { 1: 0xd3222f, 2: 0xc98a12, 3: 0x2f7d4f, gift: 0xb3202c, bomb: 0x3a3a44, x: 0x35574a };
 function mount3() {
-  const el = $('#stage'); if (!el) return G3.off();
+  const el = $('#stage'); if (!el || !G3.use()) return G3.off();
+  if (!V || !V.G) return G3.mount(el, 'lobby', { id: 'lobby' }, {});
   G3.mount(el, V.G.type, V.G, { me: V.me, players: V.players, peek, esc, src, deer: E.DEER, path: E.ladderPath, tk: Object.fromEntries(Object.entries(TK).map(([k, v]) => [k, [...v, TKC[k]]])), elapsed: ms => (ms - V.G.left + Date.now() - vAt) / 1000 });
+}
+
+/* ---------- 꾸밈 ---------- */
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+$('#wire').innerHTML = (() => { let p = 'M-5 6', b = ''; const C = ['#ff3b4e', '#ffc13a', '#3ddc6b', '#4fb4ff']; for (let i = 0; i < 5; i++) { p += `Q${i * 82 + 36} 38 ${i * 82 + 77} 6`; for (let j = 0; j < 4; j++) { const u = (j + .5) / 4, x = i * 82 - 5 + 82 * u, y = 6 + 64 * u * (1 - u), c = C[(i * 4 + j) % 4]; b += `<g class="b b${(i + j) % 4}"><circle cx="${x}" cy="${y + 11}" r="13" fill="${c}" opacity=".28"/><ellipse cx="${x}" cy="${y + 10}" rx="4.6" ry="7" fill="${c}"/><ellipse cx="${x - 1.3}" cy="${y + 8}" rx="1.3" ry="2.4" fill="#fff" opacity=".85"/></g><rect x="${x - 2.4}" y="${y - 1}" width="4.8" height="5" rx="1" fill="#d9a04a"/>` } } return `<path d="${p}" fill="none" stroke="#1c5a3a" stroke-width="2.5"/>` + b })();
+if (!calm) { // 뒤에 내리는 눈
+  const c = $('#snow'), x = c.getContext('2d'), f = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), r: .8 + Math.random() * 2.6, v: .02 + Math.random() * .05 })); let lt = 0;
+  const go = t => { requestAnimationFrame(go); if (t - lt < 40) return; const d = Math.min(.1, (t - lt) / 1000); lt = t; if (c.width !== innerWidth || c.height !== innerHeight) c.width = innerWidth, c.height = innerHeight; x.clearRect(0, 0, c.width, c.height); x.fillStyle = '#ffffffb0'; for (const q of f) { q.y += q.v * d * 1.6; if (q.y > 1.02) q.y = -.02, q.x = Math.random(); x.beginPath(); x.arc((q.x + Math.sin(t / 1900 + q.r * 9) * .012) * c.width, q.y * c.height, q.r, 0, 7); x.fill() } }; requestAnimationFrame(go);
+}
+function cheer(g) { // 이기면 화면 가득 축하
+  const d = g.delta[V.me], id = g.id; if (!d || !g.seats.includes(V.me)) return;
+  setTimeout(() => {
+    if (!V || !V.G || V.G.id !== id || document.hidden) return; const o = $('#cele'); if (o) o.remove();
+    const e = document.createElement('div'); e.id = 'cele'; e.className = d < 0 ? 'sad' : ''; e.setAttribute('aria-hidden', 'true'); e.innerHTML = `<div class="ry"></div><canvas></canvas><b>${d >= 15 ? '대박!' : d > 0 ? '승리!' : '아쉬워요'}</b><span>칩 ${plus(d)}</span>`; document.body.append(e); setTimeout(() => e.remove(), d > 0 ? 2900 : 1700); if (d < 0) { e.style.animationDuration = '1.7s'; return } if (calm) return;
+    const c = e.querySelector('canvas'), x = c.getContext('2d'), w = c.width = innerWidth, h = c.height = innerHeight, K = ['#ffcf4a', '#ff3b4e', '#fff3d9', '#2fd070', '#4fb4ff', '#ff7ad0'], P = Array.from({ length: 170 }, (_, i) => { const a = Math.random() * 6.283, v = (.35 + Math.random()) * h * .75; return { x: w / 2, y: h / 2, vx: Math.cos(a) * v * .8, vy: Math.sin(a) * v - h * .3, r: Math.random() * 6, w: 5 + Math.random() * 8, c: K[i % 6], o: i % 4 === 0 } }); let l = performance.now();
+    const go = t => { if (!e.isConnected) return; const k = Math.min(.05, (t - l) / 1000); l = t; x.clearRect(0, 0, w, h); for (const p of P) { p.vx *= 1 - 1.4 * k; p.vy += (h * .9 - p.vy * 1.4) * k; p.x += p.vx * k; p.y += p.vy * k; p.r += k * 7; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.scale(1, Math.cos(p.r * 1.7)); x.fillStyle = p.c; if (p.o) { x.beginPath(); x.arc(0, 0, p.w * .7, 0, 7); x.fill() } else x.fillRect(-p.w / 2, -p.w, p.w, p.w * 1.7); x.restore() } requestAnimationFrame(go) }; requestAnimationFrame(go);
+  }, G3.use() ? { auction: 2300, draw: 1300, sutda: 2000, race: 900, ladder: 900 }[g.type] || 500 : 400);
 }
 
 /* ---------- 화면 ---------- */
@@ -304,20 +386,20 @@ let peek = false, gid = '', bid = 1, inRules = false, myTurn = false;
 function got(v) {
   const old = V; V = v; vAt = Date.now();
   const id = v.G ? v.G.id : ''; if (id !== gid) { gid = id; peek = false; bid = 1; scrollTo(0, 0) }
-  sounds(old, v);
+  sounds(old, v); if (old && old.G && v.G && old.G.id === v.G.id && v.G.ph === 'result' && old.G.ph !== 'result') cheer(v.G);
   const t = !!(v.G && v.G.opts); if (t && !myTurn && navigator.vibrate) try { navigator.vibrate(120) } catch (e) {}
   myTurn = t; draw();
 }
 const nm = i => esc(V.players[i].name) + (i === V.me ? ' (나)' : '');
 const timer = () => V.G.left ? '<span class="timer" id="left"></span>' : '';
-const strip = () => `<div class="strip">${V.players.map((p, i) => `<div class="${i === V.me ? 'me' : ''} ${p.on ? '' : 'off'}"><span>${esc(p.name)}${p.on ? '' : ' 끊김'}</span><b>${p.chips}</b></div>`).join('')}</div>`;
+const strip = () => `<div class="strip">${V.players.map((p, i) => `<div class="${i === V.me ? 'me' : ''} ${p.on ? '' : 'off'}">${G3.icons['a' + i % 6] ? `<img src="${G3.icons['a' + i % 6]}" alt="">` : '<i></i>'}<span>${esc(p.name)}${p.on ? '' : ' 끊김'}</span><b>${p.chips}</b></div>`).join('')}</div>`;
 const sign = n => `<span class="${n > 0 ? 'up' : n < 0 ? 'down' : 'mute'}">${n > 0 ? '+' : ''}${n}</span>`;
 const secret = (body, what) => `<button class="secret ${peek ? '' : 'shut'}" data-peek>${peek ? `<span>${body}</span><small>누르면 다시 가려요</small>` : `<big>눌러서 ${what} 보기</big><small>옆 사람에게 안 보이게 조심하세요</small>`}</button>`;
 const GAMES = [['liar', '🤥', '라이어 게임', '한 명만 제시어를 몰라요. 말 속에서 거짓말쟁이 찾기'], ['sutda', '🎴', '섯다', '화투 두 장의 족보와 배짱 싸움'], ['auction', '🎁', '눈치 경매', '대박일까 꽝일까, 산타 선물상자 몰래 입찰'], ['race', '🦌', '산타 경마', '1등 할 순록을 고르고 응원하기'], ['ladder', '🪜', '사다리 게임', '줄 하나 고르고 따라 내려가면 대박 또는 꼴찌'], ['draw', '🎟️', '100개 뽑기', '100장 중에 1등은 딱 한 장. 돌아가며 뽑기']];
 
 function home(msg) {
   const h = load('host'), s = load('seat'), r = qs.get('r') || (s ? s.code : ''), fresh = h && Date.now() - h.at < 12 * 3600e3;
-  app.innerHTML = `<h1>크리스마스<br>파티 게임</h1><p class="mute">라이어 게임, 섯다, 눈치 경매, 산타 경마, 사다리, 100개 뽑기를 핸드폰으로 같이 해요. 3~4명이 딱 좋아요.</p>
+  app.innerHTML = `${hero("min(96vw,430px)")}<div class="title"${G3.on && !G3.failed ? "" : " style='margin-top:20px'"}><h1>크리스마스<br>파티 게임</h1><p>여섯 가지 게임을 핸드폰으로 함께 즐겨요</p></div>
   ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
   <label for="name">내 이름</label><input id="name" maxlength="8" autocomplete="off" placeholder="예: 민수" value="${esc(s ? s.name : h && h.S.players[0] ? h.S.players[0].name : '')}">
   <label for="code">방 번호</label><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="방장이 알려 준 숫자 4개" value="${esc(r)}">
@@ -334,12 +416,13 @@ function home(msg) {
   $('#bHost').onclick = () => { const n = name(); if (n) host(null, n) };
   $('#bSolo').onclick = () => solo($('#name').value.trim());
   if ($('#bBack')) $('#bBack').onclick = () => host(h);
+  mount3();
 }
 
 function draw() {
   if (!V) return;
   const ranges = document.activeElement && document.activeElement.id === 'bid';
-  app.innerHTML = V.G ? strip() + ({ liar, auction, race, sutda, ladder, draw: pan })[V.G.type](V.G) + (V.G.ph === 'result' ? result(V.G) + (V.G.type === 'draw' ? '<h3>뽑기판 열어 보기</h3>' + board(V.G) : '') : V.me === 0 ? '<button class="line small" data-cancel style="margin-top:20px">이 판 취소하기</button>' : '') : lobby();
+  document.body.classList.toggle('play', !!V.G); app.innerHTML = V.G ? strip() + ({ liar: g => stage('min(62vw,270px)', '산타와 순록') + liar(g), auction, race, sutda, ladder, draw: pan })[V.G.type](V.G) + (V.G.ph === 'result' ? result(V.G) + (V.G.type === 'draw' ? '<h3>뽑기판 열어 보기</h3>' + board(V.G) : '') : V.me === 0 ? '<button class="line small" data-cancel style="margin-top:20px">이 판 취소하기</button>' : '') : lobby();
   if ($('#qr') && window.QRCode) try { new QRCode($('#qr'), { text: link(), width: 160, height: 160 }) } catch (e) {}
   if ($('#bid')) { $('#bid').oninput = e => { bid = +e.target.value; $('#bidN').textContent = bid; $('#bidT').textContent = bidText() }; if (ranges) $('#bid').focus() }
   if ($('#rules')) $('#rules').ontoggle = e => inRules = e.target.open;
@@ -351,11 +434,11 @@ const link = () => location.origin + location.pathname + '?r=' + code;
 function lobby() {
   const boss = V.me === 0;
   const practice = role === 'host' && S.solo;
-  return `${practice ? '<div class="box"><h2>혼자 연습하기</h2><p class="mute">컴퓨터 상대 3명과 해요. 진짜 돈은 걸리지 않아요.</p><button class="alt small" data-quit>연습 끝내고 처음으로</button></div>' : `<div class="box c"><p class="mute" style="margin:0">방 번호</p><div class="code">${esc(code)}</div>
+  return `${hero('min(74vw,330px)')}<div style="margin-top:-34px;position:relative"></div>${practice ? '<div class="box"><h2>혼자 연습하기</h2><p class="mute">컴퓨터 상대 3명과 해요. 진짜 돈은 걸리지 않아요.</p><button class="alt small" data-quit>연습 끝내고 처음으로</button></div>' : `<div class="box c"><p class="mute" style="margin:0">방 번호</p><div class="code">${esc(code)}</div>
     ${boss && V.round === 0 ? '<div id="qr"></div><p class="mute">핸드폰 카메라로 찍으면 바로 들어와요</p>' : ''}
     ${boss ? '<button class="alt small" data-share>초대 주소 보내기</button>' : ''}</div>`}
   ${strip()}
-  ${boss ? `${V.players.filter(p => p.on).length < 2 ? '<div class="err">아직 혼자예요. 다른 핸드폰으로 위의 QR을 찍거나, 초대 주소를 보내 주세요. 한 명만 더 들어오면 시작할 수 있어요.</div>' : ''}<h2>무슨 게임 할까요?</h2><div class="stack">${GAMES.map(([g, i, n, d]) => `<button class="game" data-start="${g}" ${V.can[g] ? 'disabled' : ''}><i>${i}</i><span>${n}<small>${V.can[g] || d}</small></span></button>`).join('')}</div>`
+  ${boss ? `${V.players.filter(p => p.on).length < 2 ? '<div class="err">아직 혼자예요. 다른 핸드폰으로 위의 QR을 찍거나, 초대 주소를 보내 주세요. 한 명만 더 들어오면 시작할 수 있어요.</div>' : ''}<h2>무슨 게임 할까요?</h2><div class="stack">${GAMES.map(([g, i, n, d]) => `<button class="game" data-start="${g}" ${V.can[g] ? 'disabled' : ''}><i>${G3.icons[g] ? `<img src="${G3.icons[g]}" alt="">` : i}</i><span>${n}<small>${V.can[g] || d}</small></span></button>`).join('')}</div>`
     : '<h2 class="c">방장이 게임을 고르고 있어요</h2>'}
   ${settle()}
   ${boss && !practice && V.round === 0 ? `<div class="box"><h3>칩 1개는 얼마로 할까요?</h3><div class="two">${[0, 10, 50, 100].map(w => `<button class="${V.won === w ? '' : 'line'}" data-won="${w}">${w ? w + '원' : '재미로만'}</button>`).join('')}</div></div>` : ''}
@@ -391,18 +474,18 @@ function liar(g) {
 const boxT = b => b > 0 ? `+${b}` : b;
 const bidText = () => bid ? `낙찰되면 나머지 사람에게 ${bid}개씩, 모두 ${bid * (V.G.seats.length - 1)}개를 줘요` : '이번 상자는 포기해요';
 function auction(g) {
-  if (g.ph === 'result') return done(g) + stage('300px', '선물상자') + `<div class="box c">${G3.use() ? '' : `<div style="font-size:60px;line-height:1.2">${g.box > 0 ? '🎁' : '🪨'}</div>`}<h2>상자 속: ${boxT(g.box)}</h2><p class="mute" style="margin:0">${g.win < 0 ? '아무도 열지 못했어요.' : g.box > 0 ? `모두에게서 ${g.box}개씩 받아요.` : g.box < 0 ? `모두에게 ${-g.box}개씩 더 줘요.` : '텅 비었어요!'}</p></div>
+  if (g.ph === 'result') return done(g) + stage('min(98vw,390px)', '선물상자') + `<div class="box c">${G3.use() ? '' : `<div style="font-size:60px;line-height:1.2">${g.box > 0 ? '🎁' : '🪨'}</div>`}<h2>상자 속: ${boxT(g.box)}</h2><p class="mute" style="margin:0">${g.win < 0 ? '아무도 열지 못했어요.' : g.box > 0 ? `모두에게서 ${g.box}개씩 받아요.` : g.box < 0 ? `모두에게 ${-g.box}개씩 더 줘요.` : '텅 비었어요!'}</p></div>
     <div class="box"><h3>적은 금액</h3><div class="list">${g.seats.map(i => `<div><span>${nm(i)}</span><b>${g.bids[i] == null ? '시간 초과' : g.bids[i] || '포기'}</b></div>`).join('')}</div></div>`;
-  return head('눈치 경매', '가장 높은 금액을 쓴 사람이 상자를 열어요. 금액이 똑같이 겹친 사람들은 모두 탈락!') + stage('190px', '선물상자') +
+  return head('눈치 경매', '가장 높은 금액을 쓴 사람이 상자를 열어요. 금액이 똑같이 겹친 사람들은 모두 탈락!') + stage('min(66vw,280px)', '선물상자') +
     `<div class="box"><h3>상자 속에 있을 수 있는 것</h3><div class="nums">${g.boxes.map(b => `<span class="${peek && b === g.hint ? 'x' : ''}">${boxT(b)}</span>`).join('')}</div><p class="mute" style="margin:10px 0 0">+7이면 모두에게서 7개씩 받고, -4면 모두에게 4개씩 줘요.</p></div>` +
     (g.mine ? secret(`<small>산타의 귓속말</small><big>${boxT(g.hint)}은 아니야</big>`, '산타 귓속말') +
       (g.myBid == null ? `<div class="box c"><div class="pot" id="bidN">${bid = Math.min(bid, g.max)}</div><input type="range" id="bid" min="0" max="${g.max}" value="${bid}" aria-label="입찰 금액"><p id="bidT">${bidText()}</p><button data-bid>이 금액으로 몰래 내기</button></div>` : `<h2 class="c">${g.myBid ? g.myBid + '개로 냈어요' : '포기했어요'}</h2>` + waiting(g, g.sent)) : waiting(g, g.sent));
 }
 function race(g) {
-  if (g.ph === 'pick') return head('산타 경마', `1등 할 순록을 고르세요. ${g.stake}개씩 걸고, 맞힌 사람끼리 나눠 가져요. 남들이 안 고른 순록일수록 많이 따요.`) + stage('230px', '출발선의 순록들') +
-    (g.mine && g.myPick == null ? `<div class="stack">${E.DEER.map((d, i) => `<button class="alt horse" data-pick="${i}"><span>🦌 ${d}</span><small>1등 확률 ${g.odds[i]}%</small></button>`).join('')}</div>` : (g.mine ? `<h2 class="c">${E.DEER[g.myPick]} 선택!</h2>` : '') + waiting(g, g.sent));
+  if (g.ph === 'pick') return head('산타 경마', `1등 할 순록을 고르세요. ${g.stake}개씩 걸고, 맞힌 사람끼리 나눠 가져요. 남들이 안 고른 순록일수록 많이 따요.`) + stage('min(70vw,300px)', '출발선의 순록들') +
+    (g.mine && g.myPick == null ? `<div class="stack">${E.DEER.map((d, i) => `<button class="alt horse" data-pick="${i}"><span class="dn">${G3.icons['d' + i] ? `<img src="${G3.icons['d' + i]}" alt="">` : '🦌'} ${d}</span><small>1등 확률 ${g.odds[i]}%</small></button>`).join('')}</div>` : (g.mine ? `<h2 class="c">${E.DEER[g.myPick]} 선택!</h2>` : '') + waiting(g, g.sent));
   const on = g.ph === 'run';
-  return (on ? `<h2>달려라!</h2>` : done(g)) + (stage('min(110vw,400px)', '순록 경주') || `<div class="box"><div class="track">${E.DEER.map((d, i) => `<div class="lane"><span class="n">${d}${g.first === i ? ' 🏆' : ''} · ${g.seats.filter(s => g.pick[s] === i).map(s => esc(V.players[s].name)).join(', ') || '아무도 안 고름'}</span><div class="d" id="d${i}"><span>🦌</span></div></div>`).join('')}</div></div>`);
+  return (on ? `<h2>달려라!</h2>` : done(g)) + (stage('clamp(320px,100svh - 330px,520px)', '순록 경주') || `<div class="box"><div class="track">${E.DEER.map((d, i) => `<div class="lane"><span class="n">${d}${g.first === i ? ' 🏆' : ''} · ${g.seats.filter(s => g.pick[s] === i).map(s => esc(V.players[s].name)).join(', ') || '아무도 안 고름'}</span><div class="d" id="d${i}"><span>🦌</span></div></div>`).join('')}</div></div>`);
 }
 function runRace() {
   const g = V && V.G; if (!g || !g.run || !$('#d0')) return;
@@ -423,7 +506,7 @@ function ladder(g) {
   svg += g.prize.map((p, c) => `<text x="${LX(c, n)}" y="${H + 30}" font-size="26" fill="${p > 0 ? '#f4b82e' : p < 0 ? '#ff9c92' : '#a9c7b8'}">${plus(p)}</text>`).join('');
   if (g.end) svg += g.seats.map((i, z) => `<text x="${LX(g.end[i], n)}" y="${H + 54}" font-size="18" fill="${COL[z]}">${esc(V.players[i].name.slice(0, n > 4 ? 3 : 5))}</text>`).join('');
   const headT = g.ph === 'result' ? done(g) : g.ph === 'run' ? '<h2>두근두근… 내려갑니다!</h2>' : head('사다리 게임', '줄을 하나 고르세요. 먼저 누른 사람이 임자예요. 아래 숫자만큼 칩을 따거나 잃어요.');
-  return headT + `<div class="box" style="padding:14px 8px">${top}${stage('min(118vw,540px)', '사다리') || `<svg class="lad" viewBox="0 0 360 ${H + (g.end ? 62 : 40)}" role="img" aria-label="사다리">${svg}</svg>`}</div>` + (g.ph === 'pick' ? waiting(g, g.sent) : '');
+  return headT + `<div class="box" style="padding:14px 8px">${top}${stage('clamp(330px,100svh - 380px,540px)', '사다리') || `<svg class="lad" viewBox="0 0 360 ${H + (g.end ? 62 : 40)}" role="img" aria-label="사다리">${svg}</svg>`}</div>` + (g.ph === 'pick' ? waiting(g, g.sent) : '');
 }
 function runLadder() {
   const g = V && V.G; if (!g || !g.rungs || !$('.lad .p')) return;
@@ -444,7 +527,7 @@ function board(g) {
 function pan(g) {
   const end = g.ph === 'result', my = g.turn === V.me, l = g.last;
   return (end ? done(g) : `<div class="now"><h2 style="margin:0;${my ? 'color:var(--gold)' : ''}">${my ? '내 차례! 하나 뽑으세요' : nm(g.turn) + ' 님 차례'}</h2>${timer()}</div>`) +
-    stage('200px', '뽑은 종이') + `<div class="box last">${l ? `<div class="jua" style="font-size:24px;line-height:1.3">${TK[l.k][0] === '·' ? '' : TK[l.k][0]} ${nm(l.i)} ${l.n}번: ${TK[l.k][1]}</div><div>칩 ${sign(l.d)}</div>` : '<div>모두 5개씩 걸고, 뽑을 때마다 1개를 더 내요.<br>1등이 나오면 끝나요.</div>'}</div>
+    stage('min(64vw,280px)', '뽑은 종이') + `<div class="box last">${l ? `<div class="jua" style="font-size:24px;line-height:1.3">${TK[l.k][0] === '·' ? '' : TK[l.k][0]} ${nm(l.i)} ${l.n}번: ${TK[l.k][1]}</div><div>칩 ${sign(l.d)}</div>` : '<div>모두 5개씩 걸고, 뽑을 때마다 1개를 더 내요.<br>1등이 나오면 끝나요.</div>'}</div>
     ${end ? '' : `<div class="row" style="margin-bottom:10px"><div><span class="mute">모은 칩</span> <span class="pot">${g.pot}</span></div><span class="mute">남은 뽑기 ${100 - g.count}장</span></div>${board(g)}
     <div class="box"><h3>뽑기판에 든 것</h3><table><tr><td>👑 1등 1장</td><td>모은 칩을 전부 가져가고 끝</td></tr><tr><td>🎉 2등 4장</td><td>모은 칩의 절반</td></tr><tr><td>🎁 3등 10장</td><td>모은 칩에서 3개</td></tr><tr><td>🧧 선물 5장</td><td>다른 사람 모두에게서 1개씩</td></tr><tr><td>💣 폭탄 8장</td><td>칩 3개를 더 내기</td></tr><tr><td>꽝 72장</td><td>아무 일 없음</td></tr></table></div>`}`;
 }
@@ -459,7 +542,7 @@ function sutda(g) {
   const mine3 = g.mine && g.ph === 'bet' ? `<button class="${peek ? 'alt' : ''}" style="margin-bottom:10px" data-peek>${peek ? `${g.names[V.me] || '한 장 더 받아요'} · 누르면 가려요` : '눌러서 내 패 보기'}</button>` : '';
   const b = (k, t, n, c = 'alt') => `<button class="${c}" data-sutda="${k}">${t}${n ? ` <small>(${n}개)</small>` : ''}</button>`;
   const btn = o ? `<div class="two">${b('call', o.check ? '체크' : o.need >= V.players[V.me].chips ? '올인 콜' : '콜', o.need, '')}${o.bbing ? b('bbing', '삥', o.bbing) : ''}${o.ddadang ? b('ddadang', '따당', o.ddadang) : ''}${o.half ? b('half', '하프', o.half) : ''}${o.check ? '' : b('die', '다이', 0, 'line')}</div>` : g.ph === 'bet' ? `<p class="c mute">${nm(g.turn)} 님 차례예요</p>` : '';
-  return top + (G3.use() ? stage('min(108vw,430px)', '섯다 상') + mine3 : mine) + btn + seats + (end ? '' : rules());
+  return top + (G3.use() ? stage(g.ph === 'result' ? 'min(112vw,480px)' : 'clamp(260px,100svh - 470px,500px)', '섯다 상') + mine3 : mine) + btn + seats + (end ? '' : rules());
 }
 const rules = () => `<details id="rules" class="box" ${inRules ? 'open' : ''}><summary>족보와 베팅 보기</summary><table>
 <tr><td>38광땡</td><td>3광+8광. 가장 높아요</td></tr><tr><td>18·13광땡</td><td>1광+8광, 1광+3광</td></tr><tr><td>장땡~1땡</td><td>같은 달 두 장. 10땡이 장땡</td></tr>
