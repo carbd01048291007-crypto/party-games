@@ -71,20 +71,28 @@ label{display:block;font-weight:700;margin:14px 0 4px}
 .nums{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.nums span{background:var(--bg);border-radius:8px;padding:4px 10px;font-weight:700}.nums .x{text-decoration:line-through;opacity:.45}
 table{width:100%;border-collapse:collapse;font-size:15px}td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{white-space:nowrap;font-weight:700}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:18px Jua,sans-serif;color:var(--gold)}summary::before{content:"▸ ";white-space:pre}details[open] summary::before{content:"▾ "}
+/* 3D 무대 */
+.stage{position:relative;overflow:hidden;border-radius:18px;margin:0 0 14px;background:var(--deep);height:var(--h)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lab3{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab3 div{position:absolute;left:0;top:0;padding:3px 8px;border-radius:9px;background:#0b271dd9;color:var(--cream);text-align:center;font-size:13px;line-height:1.25;white-space:nowrap;border:2px solid transparent}
+.lab3 b{display:block;font:16px/1.2 Jua,sans-serif}.lab3 span{display:block}.lab3 em{font-style:normal;color:var(--gold);font-weight:700}
+.lab3 .turn,.lab3 .win{border-color:var(--gold)}.lab3 .dead{opacity:.5}
 .pop{animation:pop .35s}@keyframes pop{from{transform:scale(.85)}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
 </style>
 </head>
 <body>
 <main>
-  <div class="snd"><button class="line small" id="bBgm"></button><button class="line small" id="bFx"></button></div>
+  <div class="snd"><button class="line small" id="b3d"></button><button class="line small" id="bBgm"></button><button class="line small" id="bFx"></button></div>
   <div id="net" class="err hide" role="status"></div>
   <div id="app"></div>
 </main>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="engine.js?v=7"></script>
-<script src="sound.js?v=7"></script>
+<script src="engine.js?v=8"></script>
+<script src="sound.js?v=8"></script>
+<script src="scene3d.js?v=8"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -278,6 +286,19 @@ function act(a) {
   else send('host', { t: 'act', id: myId, got: lastN, a });
 }
 
+/* ---------- 3D ---------- */
+G3.on = (load('snd') || {}).d3 !== false;
+const ui3 = () => { const on = G3.on && !G3.failed; $('#b3d').textContent = on ? '3D 켜짐' : '3D 꺼짐'; $('#b3d').classList.toggle('on', on); $('#b3d').setAttribute('aria-pressed', on) };
+const start3 = () => { if (G3.on) G3.load().then(() => draw()).catch(ui3) };
+G3.onfail = () => { ui3(); draw() };
+$('#b3d').onclick = () => { if (G3.failed) return location.reload(); G3.on = !G3.on; save('snd', { ...load('snd'), d3: G3.on }); ui3(); if (!G3.on) G3.off(); draw(); start3() };
+const stage = (h, what) => G3.use() ? `<div class="stage" id="stage" style="--h:${h}" role="group" aria-label="${what}"></div>` : '';
+const TKC = { 1: 0xd3222f, 2: 0xc98a12, 3: 0x2f7d4f, gift: 0xb3202c, bomb: 0x3a3a44, x: 0x35574a };
+function mount3() {
+  const el = $('#stage'); if (!el) return G3.off();
+  G3.mount(el, V.G.type, V.G, { me: V.me, players: V.players, peek, esc, src, deer: E.DEER, path: E.ladderPath, tk: Object.fromEntries(Object.entries(TK).map(([k, v]) => [k, [...v, TKC[k]]])), elapsed: ms => (ms - V.G.left + Date.now() - vAt) / 1000 });
+}
+
 /* ---------- 화면 ---------- */
 let peek = false, gid = '', bid = 1, inRules = false, myTurn = false;
 function got(v) {
@@ -324,6 +345,7 @@ function draw() {
   if ($('#rules')) $('#rules').ontoggle = e => inRules = e.target.open;
   if (V.G && V.G.run) requestAnimationFrame(runRace);
   if (V.G && V.G.rungs) runLadder();
+  mount3();
 }
 const link = () => location.origin + location.pathname + '?r=' + code;
 function lobby() {
@@ -369,18 +391,18 @@ function liar(g) {
 const boxT = b => b > 0 ? `+${b}` : b;
 const bidText = () => bid ? `낙찰되면 나머지 사람에게 ${bid}개씩, 모두 ${bid * (V.G.seats.length - 1)}개를 줘요` : '이번 상자는 포기해요';
 function auction(g) {
-  if (g.ph === 'result') return done(g) + `<div class="box c"><div style="font-size:60px;line-height:1.2">${g.box > 0 ? '🎁' : '🪨'}</div><h2>상자 속: ${boxT(g.box)}</h2><p class="mute" style="margin:0">${g.win < 0 ? '아무도 열지 못했어요.' : g.box > 0 ? `모두에게서 ${g.box}개씩 받아요.` : g.box < 0 ? `모두에게 ${-g.box}개씩 더 줘요.` : '텅 비었어요!'}</p></div>
+  if (g.ph === 'result') return done(g) + stage('300px', '선물상자') + `<div class="box c">${G3.use() ? '' : `<div style="font-size:60px;line-height:1.2">${g.box > 0 ? '🎁' : '🪨'}</div>`}<h2>상자 속: ${boxT(g.box)}</h2><p class="mute" style="margin:0">${g.win < 0 ? '아무도 열지 못했어요.' : g.box > 0 ? `모두에게서 ${g.box}개씩 받아요.` : g.box < 0 ? `모두에게 ${-g.box}개씩 더 줘요.` : '텅 비었어요!'}</p></div>
     <div class="box"><h3>적은 금액</h3><div class="list">${g.seats.map(i => `<div><span>${nm(i)}</span><b>${g.bids[i] == null ? '시간 초과' : g.bids[i] || '포기'}</b></div>`).join('')}</div></div>`;
-  return head('눈치 경매', '가장 높은 금액을 쓴 사람이 상자를 열어요. 금액이 똑같이 겹친 사람들은 모두 탈락!') +
+  return head('눈치 경매', '가장 높은 금액을 쓴 사람이 상자를 열어요. 금액이 똑같이 겹친 사람들은 모두 탈락!') + stage('190px', '선물상자') +
     `<div class="box"><h3>상자 속에 있을 수 있는 것</h3><div class="nums">${g.boxes.map(b => `<span class="${peek && b === g.hint ? 'x' : ''}">${boxT(b)}</span>`).join('')}</div><p class="mute" style="margin:10px 0 0">+7이면 모두에게서 7개씩 받고, -4면 모두에게 4개씩 줘요.</p></div>` +
     (g.mine ? secret(`<small>산타의 귓속말</small><big>${boxT(g.hint)}은 아니야</big>`, '산타 귓속말') +
       (g.myBid == null ? `<div class="box c"><div class="pot" id="bidN">${bid = Math.min(bid, g.max)}</div><input type="range" id="bid" min="0" max="${g.max}" value="${bid}" aria-label="입찰 금액"><p id="bidT">${bidText()}</p><button data-bid>이 금액으로 몰래 내기</button></div>` : `<h2 class="c">${g.myBid ? g.myBid + '개로 냈어요' : '포기했어요'}</h2>` + waiting(g, g.sent)) : waiting(g, g.sent));
 }
 function race(g) {
-  if (g.ph === 'pick') return head('산타 경마', `1등 할 순록을 고르세요. ${g.stake}개씩 걸고, 맞힌 사람끼리 나눠 가져요. 남들이 안 고른 순록일수록 많이 따요.`) +
+  if (g.ph === 'pick') return head('산타 경마', `1등 할 순록을 고르세요. ${g.stake}개씩 걸고, 맞힌 사람끼리 나눠 가져요. 남들이 안 고른 순록일수록 많이 따요.`) + stage('230px', '출발선의 순록들') +
     (g.mine && g.myPick == null ? `<div class="stack">${E.DEER.map((d, i) => `<button class="alt horse" data-pick="${i}"><span>🦌 ${d}</span><small>1등 확률 ${g.odds[i]}%</small></button>`).join('')}</div>` : (g.mine ? `<h2 class="c">${E.DEER[g.myPick]} 선택!</h2>` : '') + waiting(g, g.sent));
   const on = g.ph === 'run';
-  return (on ? `<h2>달려라!</h2>` : done(g)) + `<div class="box"><div class="track">${E.DEER.map((d, i) => `<div class="lane"><span class="n">${d}${g.first === i ? ' 🏆' : ''} · ${g.seats.filter(s => g.pick[s] === i).map(s => esc(V.players[s].name)).join(', ') || '아무도 안 고름'}</span><div class="d" id="d${i}"><span>🦌</span></div></div>`).join('')}</div></div>`;
+  return (on ? `<h2>달려라!</h2>` : done(g)) + (stage('min(110vw,400px)', '순록 경주') || `<div class="box"><div class="track">${E.DEER.map((d, i) => `<div class="lane"><span class="n">${d}${g.first === i ? ' 🏆' : ''} · ${g.seats.filter(s => g.pick[s] === i).map(s => esc(V.players[s].name)).join(', ') || '아무도 안 고름'}</span><div class="d" id="d${i}"><span>🦌</span></div></div>`).join('')}</div></div>`);
 }
 function runRace() {
   const g = V && V.G; if (!g || !g.run || !$('#d0')) return;
@@ -401,7 +423,7 @@ function ladder(g) {
   svg += g.prize.map((p, c) => `<text x="${LX(c, n)}" y="${H + 30}" font-size="26" fill="${p > 0 ? '#f4b82e' : p < 0 ? '#ff9c92' : '#a9c7b8'}">${plus(p)}</text>`).join('');
   if (g.end) svg += g.seats.map((i, z) => `<text x="${LX(g.end[i], n)}" y="${H + 54}" font-size="18" fill="${COL[z]}">${esc(V.players[i].name.slice(0, n > 4 ? 3 : 5))}</text>`).join('');
   const headT = g.ph === 'result' ? done(g) : g.ph === 'run' ? '<h2>두근두근… 내려갑니다!</h2>' : head('사다리 게임', '줄을 하나 고르세요. 먼저 누른 사람이 임자예요. 아래 숫자만큼 칩을 따거나 잃어요.');
-  return headT + `<div class="box" style="padding:14px 8px">${top}<svg class="lad" viewBox="0 0 360 ${H + (g.end ? 62 : 40)}" role="img" aria-label="사다리">${svg}</svg></div>` + (g.ph === 'pick' ? waiting(g, g.sent) : '');
+  return headT + `<div class="box" style="padding:14px 8px">${top}${stage('min(118vw,540px)', '사다리') || `<svg class="lad" viewBox="0 0 360 ${H + (g.end ? 62 : 40)}" role="img" aria-label="사다리">${svg}</svg>`}</div>` + (g.ph === 'pick' ? waiting(g, g.sent) : '');
 }
 function runLadder() {
   const g = V && V.G; if (!g || !g.rungs || !$('.lad .p')) return;
@@ -422,7 +444,7 @@ function board(g) {
 function pan(g) {
   const end = g.ph === 'result', my = g.turn === V.me, l = g.last;
   return (end ? done(g) : `<div class="now"><h2 style="margin:0;${my ? 'color:var(--gold)' : ''}">${my ? '내 차례! 하나 뽑으세요' : nm(g.turn) + ' 님 차례'}</h2>${timer()}</div>`) +
-    `<div class="box last">${l ? `<div class="jua" style="font-size:24px;line-height:1.3">${TK[l.k][0] === '·' ? '' : TK[l.k][0]} ${nm(l.i)} ${l.n}번: ${TK[l.k][1]}</div><div>칩 ${sign(l.d)}</div>` : '<div>모두 5개씩 걸고, 뽑을 때마다 1개를 더 내요.<br>1등이 나오면 끝나요.</div>'}</div>
+    stage('200px', '뽑은 종이') + `<div class="box last">${l ? `<div class="jua" style="font-size:24px;line-height:1.3">${TK[l.k][0] === '·' ? '' : TK[l.k][0]} ${nm(l.i)} ${l.n}번: ${TK[l.k][1]}</div><div>칩 ${sign(l.d)}</div>` : '<div>모두 5개씩 걸고, 뽑을 때마다 1개를 더 내요.<br>1등이 나오면 끝나요.</div>'}</div>
     ${end ? '' : `<div class="row" style="margin-bottom:10px"><div><span class="mute">모은 칩</span> <span class="pot">${g.pot}</span></div><span class="mute">남은 뽑기 ${100 - g.count}장</span></div>${board(g)}
     <div class="box"><h3>뽑기판에 든 것</h3><table><tr><td>👑 1등 1장</td><td>모은 칩을 전부 가져가고 끝</td></tr><tr><td>🎉 2등 4장</td><td>모은 칩의 절반</td></tr><tr><td>🎁 3등 10장</td><td>모은 칩에서 3개</td></tr><tr><td>🧧 선물 5장</td><td>다른 사람 모두에게서 1개씩</td></tr><tr><td>💣 폭탄 8장</td><td>칩 3개를 더 내기</td></tr><tr><td>꽝 72장</td><td>아무 일 없음</td></tr></table></div>`}`;
 }
@@ -431,12 +453,13 @@ const pics = E.DECK.map(c => { const i = new Image(); i.src = src(c); return i }
 const card = c => c ? `<div class="card"><img src="${src(c)}" alt="${c.m}월 ${c.k === '열' ? '열끗' : c.k}"><span>${c.m}월 ${c.k === '열' ? '열끗' : c.k}</span></div>` : '<div class="card"><div class="bk"></div></div>';
 function sutda(g) {
   const end = g.ph === 'result', me = g.mine ? g.cards[V.me] : [], o = g.opts;
-  const seats = `<div class="box mini">${g.seats.map(i => `<div class="seat ${g.turn === i ? 'turn' : ''} ${g.live[i] ? '' : 'dead'}"><div class="cards">${g.cards[i].map(c => card(i === V.me && !peek && g.ph === 'bet' ? 0 : c)).join('')}</div><div><b>${nm(i)}</b>${g.seon === i ? ' · 선' : ''}<br><span class="mute">낸 칩 ${g.put[i]}</span></div><div class="say">${end || g.ph === 'redo' ? g.live[i] ? i === V.me || g.cards[i][0] ? g.names[i] || '' : '승리' : '다이' : g.say[i] || (g.turn === i ? '고민 중' : '')}</div></div>`).join('')}</div>`;
+  const seats = G3.use() ? '' : `<div class="box mini">${g.seats.map(i => `<div class="seat ${g.turn === i ? 'turn' : ''} ${g.live[i] ? '' : 'dead'}"><div class="cards">${g.cards[i].map(c => card(i === V.me && !peek && g.ph === 'bet' ? 0 : c)).join('')}</div><div><b>${nm(i)}</b>${g.seon === i ? ' · 선' : ''}<br><span class="mute">낸 칩 ${g.put[i]}</span></div><div class="say">${end || g.ph === 'redo' ? g.live[i] ? i === V.me || g.cards[i][0] ? g.names[i] || '' : '승리' : '다이' : g.say[i] || (g.turn === i ? '고민 중' : '')}</div></div>`).join('')}</div>`;
   const top = end ? done(g) : g.ph === 'redo' ? head('구사! 다시 칩니다', '판돈은 그대로 두고 살아 있는 사람끼리 패를 새로 받아요.') : `<div class="row"><div><span class="mute">판돈</span><div class="pot">${g.pot}</div></div><div style="text-align:right"><span class="mute">${g.street === 1 ? '첫 번째 패' : '두 번째 패'}</span><br>${timer()}</div></div>`;
   const mine = g.mine && g.ph === 'bet' ? `<button class="secret ${peek ? '' : 'shut'}" data-peek>${peek ? `<span class="cards">${me.map(card).join('')}</span><span class="jua" style="font-size:26px;margin-top:8px">${g.names[V.me] || '한 장 더 받아요'}</span>` : '<big>눌러서 내 패 보기</big><small>옆 사람에게 안 보이게 조심하세요</small>'}</button>` : '';
+  const mine3 = g.mine && g.ph === 'bet' ? `<button class="${peek ? 'alt' : ''}" style="margin-bottom:10px" data-peek>${peek ? `${g.names[V.me] || '한 장 더 받아요'} · 누르면 가려요` : '눌러서 내 패 보기'}</button>` : '';
   const b = (k, t, n, c = 'alt') => `<button class="${c}" data-sutda="${k}">${t}${n ? ` <small>(${n}개)</small>` : ''}</button>`;
   const btn = o ? `<div class="two">${b('call', o.check ? '체크' : o.need >= V.players[V.me].chips ? '올인 콜' : '콜', o.need, '')}${o.bbing ? b('bbing', '삥', o.bbing) : ''}${o.ddadang ? b('ddadang', '따당', o.ddadang) : ''}${o.half ? b('half', '하프', o.half) : ''}${o.check ? '' : b('die', '다이', 0, 'line')}</div>` : g.ph === 'bet' ? `<p class="c mute">${nm(g.turn)} 님 차례예요</p>` : '';
-  return top + mine + btn + seats + (end ? '' : rules());
+  return top + (G3.use() ? stage('min(108vw,430px)', '섯다 상') + mine3 : mine) + btn + seats + (end ? '' : rules());
 }
 const rules = () => `<details id="rules" class="box" ${inRules ? 'open' : ''}><summary>족보와 베팅 보기</summary><table>
 <tr><td>38광땡</td><td>3광+8광. 가장 높아요</td></tr><tr><td>18·13광땡</td><td>1광+8광, 1광+3광</td></tr><tr><td>장땡~1땡</td><td>같은 달 두 장. 10땡이 장땡</td></tr>
@@ -470,7 +493,7 @@ app.addEventListener('click', async e => {
     try { if (navigator.share) await navigator.share(x); else { await navigator.clipboard.writeText(x.text + '\n' + x.url); b.textContent = '주소를 복사했어요' } } catch (err) {}
   }
 });
-sndUI(); if (qs.has('solo')) solo((load('seat') || {}).name); else home();
+sndUI(); ui3(); start3(); if (qs.has('solo')) solo((load('seat') || {}).name); else home();
 if (typeof mqtt === 'undefined') net('인터넷 연결이 필요해요. 연결한 뒤 새로고침해 주세요.');
 </script>
 </body>
