@@ -83,8 +83,8 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:18px
 </main>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="engine.js?v=6"></script>
-<script src="sound.js?v=6"></script>
+<script src="engine.js?v=7"></script>
+<script src="sound.js?v=7"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -141,6 +141,18 @@ function host(saved, name) {
   else { S = E.create(); E.join(S, myId, name); code = newCode(); sid = hex(); fresh = true }
   openRoom(); push();
 }
+function solo(name) { // 혼자 연습: 인터넷 없이 컴퓨터 상대 3명과
+  role = 'host'; bgmDefault(); awake(); links.clear(); net('');
+  S = E.create(100, 0); S.solo = true; E.join(S, myId, name || '손님');
+  ['루돌프봇', '산타봇', '눈사람봇'].forEach((n, k) => E.join(S, 'bot' + k, n));
+  push();
+}
+let botAt = 0;
+function botMove(now) {
+  if (now < botAt) return; botAt = now + 800 + Math.random() * 900;
+  const ids = S.players.map((_, i) => i).slice(1).sort(() => Math.random() - .5);
+  for (const i of ids) { const a = E.bot(S, i, now); if (a) { if (E.act(S, i, a, now)) push(); return } }
+}
 async function openRoom() {
   net('방을 여는 중이에요…');
   await openBus(code, 'host', onHost);
@@ -170,13 +182,13 @@ function onHost(d) {
 const tell = id => send(id, { t: 'v', n: S.n, v: E.view(S, S.players.findIndex(p => p.id === id), Date.now()) });
 function push() {
   const now = Date.now(); S.n = Math.max((S.n || 0) + 1, now);
-  save('host', { S, code, sid, at: now });
+  if (!S.solo) save('host', { S, code, sid, at: now });
   for (const id of links.keys()) tell(id);
   got(JSON.parse(JSON.stringify(E.view(S, 0, now)))); // 복사해야 앞 화면과 비교할 수 있다
 }
 setInterval(() => {
   if (role === 'host') {
-    net(online() ? '' : '인터넷에 연결하는 중이에요…');
+    if (S.solo) botMove(Date.now()); else net(online() ? '' : '인터넷에 연결하는 중이에요…');
     let off = false;
     for (const [id, l] of links) if (Date.now() - l.seen > 15000) { links.delete(id); const p = S.players.find(x => x.id === id); if (p) { p.on = false; off = true } }
     if (E.tick(S, Date.now()) || off) push();
@@ -290,7 +302,7 @@ function home(msg) {
   <label for="code">방 번호</label><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="방장이 알려 준 숫자 4개" value="${esc(r)}">
   <div class="stack"><button id="bJoin">방에 들어가기</button>
   ${fresh && !qs.get('r') ? `<button class="alt" id="bBack">하던 방 이어서 열기 (${esc(h.code)})</button>` : ''}
-  <button class="line" id="bHost">내가 방 만들기</button></div>
+  <button class="line" id="bHost">내가 방 만들기</button><button class="line" id="bSolo">혼자 연습하기 (컴퓨터 상대)</button></div>
   <p class="mute" style="margin-top:14px">한 명만 방을 만들고 나머지는 방 번호로 들어오세요. 방장은 게임하는 동안 이 화면을 켜 두어야 해요.</p>`;
   const name = () => { const n = $('#name').value.trim(); if (!n) { $('#name').focus(); net('이름을 적어 주세요') } else net(''); return n };
   $('#bJoin').onclick = () => {
@@ -299,6 +311,7 @@ function home(msg) {
     app.innerHTML = '<h1>들어가는 중…</h1><p class="mute">몇 초 걸릴 수 있어요.</p><button class="line" onclick="location.reload()">취소</button>'; join(c, n);
   };
   $('#bHost').onclick = () => { const n = name(); if (n) host(null, n) };
+  $('#bSolo').onclick = () => solo($('#name').value.trim());
   if ($('#bBack')) $('#bBack').onclick = () => host(h);
 }
 
@@ -315,14 +328,15 @@ function draw() {
 const link = () => location.origin + location.pathname + '?r=' + code;
 function lobby() {
   const boss = V.me === 0;
-  return `<div class="box c"><p class="mute" style="margin:0">방 번호</p><div class="code">${esc(code)}</div>
+  const practice = role === 'host' && S.solo;
+  return `${practice ? '<div class="box"><h2>혼자 연습하기</h2><p class="mute">컴퓨터 상대 3명과 해요. 진짜 돈은 걸리지 않아요.</p><button class="alt small" data-quit>연습 끝내고 처음으로</button></div>' : `<div class="box c"><p class="mute" style="margin:0">방 번호</p><div class="code">${esc(code)}</div>
     ${boss && V.round === 0 ? '<div id="qr"></div><p class="mute">핸드폰 카메라로 찍으면 바로 들어와요</p>' : ''}
-    ${boss ? '<button class="alt small" data-share>초대 주소 보내기</button>' : ''}</div>
+    ${boss ? '<button class="alt small" data-share>초대 주소 보내기</button>' : ''}</div>`}
   ${strip()}
   ${boss ? `${V.players.filter(p => p.on).length < 2 ? '<div class="err">아직 혼자예요. 다른 핸드폰으로 위의 QR을 찍거나, 초대 주소를 보내 주세요. 한 명만 더 들어오면 시작할 수 있어요.</div>' : ''}<h2>무슨 게임 할까요?</h2><div class="stack">${GAMES.map(([g, i, n, d]) => `<button class="game" data-start="${g}" ${V.can[g] ? 'disabled' : ''}><i>${i}</i><span>${n}<small>${V.can[g] || d}</small></span></button>`).join('')}</div>`
     : '<h2 class="c">방장이 게임을 고르고 있어요</h2>'}
   ${settle()}
-  ${boss && V.round === 0 ? `<div class="box"><h3>칩 1개는 얼마로 할까요?</h3><div class="two">${[0, 10, 50, 100].map(w => `<button class="${V.won === w ? '' : 'line'}" data-won="${w}">${w ? w + '원' : '재미로만'}</button>`).join('')}</div></div>` : ''}
+  ${boss && !practice && V.round === 0 ? `<div class="box"><h3>칩 1개는 얼마로 할까요?</h3><div class="two">${[0, 10, 50, 100].map(w => `<button class="${V.won === w ? '' : 'line'}" data-won="${w}">${w ? w + '원' : '재미로만'}</button>`).join('')}</div></div>` : ''}
   ${boss && V.round ? '<button class="line" data-reset>칩 100개씩 다시 시작</button>' : ''}`;
 }
 function settle() {
@@ -432,13 +446,16 @@ const rules = () => `<details id="rules" class="box" ${inRules ? 'open' : ''}><s
 <tr><td>구사</td><td>4+9. 가장 높은 패가 알리 이하면 다시 쳐요. 둘 다 열끗이면 9땡 이하까지. 아니면 3끗</td></tr></table>
 <table style="margin-top:12px"><tr><td>체크</td><td>칩을 안 내고 넘기기</td></tr><tr><td>콜</td><td>앞사람만큼 내기</td></tr><tr><td>삥</td><td>기본 ${E.ANTE}개 걸기</td></tr><tr><td>따당</td><td>앞사람의 두 배 걸기</td></tr><tr><td>하프</td><td>판돈의 절반을 더 걸기</td></tr><tr><td>다이</td><td>포기하기</td></tr></table><p class="mute" style="font-size:13px;margin:12px 0 0">화투 그림: <a href="https://commons.wikimedia.org/wiki/Category:SVG_Hwatu" style="color:inherit">Mliu92, 위키미디어 공용</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ko" style="color:inherit">CC BY-SA 4.0</a></p></details>`;
 
+let ask = '', askAt = 0; // 확인 창 대신 4초 안에 두 번 누르기
+function sure(b, k, m) { if (ask === k && Date.now() - askAt < 4000) { ask = ''; return true } ask = k; askAt = Date.now(); b.textContent = m; return false }
 app.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
   if ('peek' in d) { peek = !peek; Snd.play('flip'); return draw() }
   if (d.start) return act({ t: 'start', g: d.start });
+  if ('quit' in d) { role = ''; S = V = null; Snd.music('carol'); return home() }
   if ('menu' in d) return act({ t: 'menu' });
-  if ('cancel' in d) { if (confirm('이 판을 취소하고 칩을 판 시작 전으로 돌릴까요?')) act({ t: 'cancel' }); return }
-  if ('reset' in d) { if (confirm('지금까지의 정산이 지워져요. 칩 100개씩 새로 시작할까요?')) act({ t: 'reset' }); return }
+  if ('cancel' in d) { if (sure(b, 'cancel', '한 번 더 누르면 취소돼요')) act({ t: 'cancel' }); return }
+  if ('reset' in d) { if (sure(b, 'reset', '정산이 지워져요. 한 번 더 누르세요')) act({ t: 'reset' }); return }
   if (d.won) return act({ t: 'won', v: +d.won });
   if (d.next) return act({ t: 'next', at: +d.next });
   if (d.vote) return act({ t: 'vote', v: +d.vote });
@@ -453,7 +470,7 @@ app.addEventListener('click', async e => {
     try { if (navigator.share) await navigator.share(x); else { await navigator.clipboard.writeText(x.text + '\n' + x.url); b.textContent = '주소를 복사했어요' } } catch (err) {}
   }
 });
-sndUI(); home();
+sndUI(); if (qs.has('solo')) solo((load('seat') || {}).name); else home();
 if (typeof mqtt === 'undefined') net('인터넷 연결이 필요해요. 연결한 뒤 새로고침해 주세요.');
 </script>
 </body>

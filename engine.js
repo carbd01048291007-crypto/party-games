@@ -184,6 +184,7 @@ function finish(S, title, text) {
   G.delta = S.players.map((p, i) => p.chips - (G.before[i] ?? p.chips)); S.round++;
 }
 E.canStart = (S, type) => {
+  if (S.solo && type === 'liar') return '말로 하는 게임이라 사람끼리만 할 수 있어요';
   const n = S.players.filter(p => p.on && (type !== 'sutda' || p.chips > 0)).length;
   return n >= MIN[type] ? '' : type === 'sutda' && S.players.filter(p => p.on).length >= 2 ? '칩이 있는 사람이 2명 이상이어야 해요' : `${MIN[type]}명부터 할 수 있어요`;
 };
@@ -348,6 +349,27 @@ E.view = (S, me, now) => {
     }
   }
   return v;
+};
+// 연습 상대. 사람과 똑같이 자기 화면에 보이는 것만 보고 고른다. 할 일이 없으면 null
+E.bot = (S, i, now) => {
+  const g = E.view(S, i, now).G; if (!g || !g.mine) return null;
+  if (g.ph === 'bid' && g.myBid == null) {
+    const left = g.boxes.filter(b => b !== g.hint), avg = left.reduce((a, b) => a + b, 0) / left.length;
+    return { t: 'bid', v: E.rnd() < .12 ? 0 : Math.min(g.max, Math.max(1, Math.round(avg * (.3 + E.rnd() * 1.3)))) };
+  }
+  if (g.type === 'race' && g.ph === 'pick' && g.myPick == null) { let r = rint(100); return { t: 'pick', v: g.odds.findIndex(o => (r -= o * .5 + 12.5) < 0) } }
+  if (g.type === 'ladder' && g.ph === 'pick' && g.pick[i] == null) { const f = g.seats.map((_, c) => c).filter(c => !Object.values(g.pick).includes(c)); return { t: 'pick', v: f[rint(f.length)] } }
+  if (g.ph === 'draw' && g.turn === i) { const f = Array.from({ length: 100 }, (_, k) => k + 1).filter(n => !g.open[n]); return { t: 'draw', v: f[rint(f.length)] } }
+  if (g.type === 'sutda' && g.opts) {
+    const o = g.opts, c = g.cards[i], p = E.rnd();
+    let q = c.length < 2 ? (c[0].k === '광' ? .6 : .42) : (h => h.sp ? .45 : h.r >= 21 ? .95 : h.r >= 10 ? .72 : h.r >= 7 ? .5 : h.r >= 4 ? .3 : .15)(hand(...c));
+    if (p < .1) q = .9; // 가끔 허풍
+    const price = o.need / (g.pot + o.need);
+    const up = o.half && E.rnd() < .3 ? 'half' : o.bbing ? 'bbing' : o.ddadang ? 'ddadang' : null;
+    if (up && E.rnd() < (q - .45) * 1.1) return { t: 'sutda', v: up };
+    return { t: 'sutda', v: o.check || q + .12 > price * 1.5 || E.rnd() < .12 ? 'call' : 'die' };
+  }
+  return null;
 };
 Object.assign(E, { hand, winners, isRedo, DECK, DEER, BOX, ANTE, LIAR, HORSE });
 if (typeof module !== 'undefined') module.exports = E; else root.E = E;

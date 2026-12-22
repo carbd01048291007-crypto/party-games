@@ -62,4 +62,20 @@ for (let t = 0; t < 400; t++) {
   }
   if (S.players.some(p => p.chips === 0)) stat.bust++;
 }
-console.log('모두 통과', stat);
+// 연습 상대끼리 끝까지: 규칙에 어긋난 수를 두거나 멈추지 않는지
+const wins = {};
+for (let t = 0; t < 400; t++) {
+  const S = E.create(); S.solo = true; for (let i = 0; i < 4; i++) E.join(S, 'b' + i, 'b' + i);
+  for (const type of ['auction', 'race', 'ladder', 'draw', 'sutda', 'sutda', 'sutda']) {
+    let now = 1; if (!E.start(S, type, now)) continue;
+    for (let k = 0; S.G.ph !== 'result'; k++) {
+      assert(k < 600, '연습 상대 멈춤 ' + type); let did = false;
+      for (let i = 0; i < 4 && S.G.ph !== 'result'; i++) { const a = E.bot(S, i, now); if (a) { assert(E.act(S, i, a, now), '연습 상대가 못 두는 수 ' + JSON.stringify(a)); did = true } }
+      if (!did && S.G.ph !== 'result') { assert(['run', 'redo'].includes(S.G.ph)); now = S.G.until + 1; E.tick(S, now) }
+    }
+    if (type === 'sutda') { const k = S.G.show ? '패 까기' : '모두 다이'; wins[k] = (wins[k] || 0) + 1 }
+    assert.equal(S.players.reduce((a, p) => a + p.chips, 0), 400);
+  }
+  assert(!E.start(S, 'liar', 1));
+}
+console.log('모두 통과', stat, wins);
