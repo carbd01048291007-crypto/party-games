@@ -72,6 +72,10 @@ const FX = {
   box: t => { for (let i = 0; i < 14; i++) tone(fxBus, 500 * 1.1 ** i, t + i * .045, .12, .16, 'sine'); run('c6 e6 g6 c7', .05, 'bell', .28, t + .65) },
   win: t => { run('c5 e5 g5 c6 g5 c6', .11, 'brass', .42, t); run('e6 g6 c7', .09, 'bell', .28, t + .66); for (let i = 0; i < 8; i++) clink(t + .7 + i * .06, .9) },
   lose: t => { [['e4', 0], ['eb4', .25], ['d4', .5], ['c#4', .75]].forEach(([n, d], i) => tone(fxBus, hz(n), t + d, i === 3 ? .8 : .28, .4, 'triangle', i === 3 ? hz('a3') : 0)) },
+  yut: t => { noise(fxBus, t, .5, .3, 700, .6, 'bandpass', 2600); [.98, 1.02, 1.07, 1.1, 1.2, 1.29].forEach((x, i) => { tone(fxBus, 900 - i * 60, t + x, .06, .8, 'triangle', 480); noise(fxBus, t + x, .035, .8, 2200, 2) }) },
+  hop: (t, n = 1) => { for (let i = 0; i < n; i++) { tone(fxBus, 420 + i * 40, t + (i + 1) * .33 - .04, .09, .6, 'triangle', 760 + i * 50); noise(fxBus, t + (i + 1) * .33, .03, .35, 1600, 2) } },
+  peg: t => { tone(fxBus, 1150, t, .035, .5, 'square', 700); noise(fxBus, t, .02, .6, 3200, 2) },
+  tock: (t, n = 0) => { tone(fxBus, 700 + n * 260, t, .05, .5 + n * .08, 'square', 500); noise(fxBus, t, .025, .7, 3000 + n * 700, 1.5) },
   draw: t => run('g5 g5', .16, 'pluck', .35, t)
 };
 Snd.names = Object.keys(FX);

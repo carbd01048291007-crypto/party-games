@@ -8,7 +8,7 @@ const HUE = [0xffb81f, 0xff3b4e, 0x35a7ff, 0x3ddc6b, 0xc95bff, 0xff7a1f];
 const XMAS = [0xff2a3c, 0xffb52e, 0x2fe06a, 0x3aa0ff, 0xff5fd0], PARTY = [0xffc13a, 0xe81f35, 0xfff3d9, 0x1fb75a, 0x4fb4ff];
 
 G3.load = () => loading || (loading = (async () => {
-  T = await import('three'); try { await Promise.race([document.fonts.load('40px "Black Han Sans"', '가뽑기꽝결승선번호쉿!+-0123456789★?'), new Promise(ok => setTimeout(ok, 2500))]) } catch (e) {}
+  T = await import('three'); try { await Promise.race([document.fonts.load('40px "Black Han Sans"', '가뽑기꽝결승선번호쉿!+-0123456789★?도개걸윷모빽잡았다골인출발펑대박나눠주기미션받칩내절반한더'), new Promise(ok => setTimeout(ok, 2500))]) } catch (e) {}
   canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
   R = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.NeutralToneMapping; R.toneMappingExposure = 1;
@@ -47,7 +47,7 @@ function slow(ms) { // 느린 핸드폰이면 화질을 한 단계씩 낮춰 끊
 function frame(t, now) {
   const real = Math.min(.4, Math.max(0, (t - last) / 1000)), dt = Math.min(.05, real); if (!now) last = t;
   if (!cur) return; const s = cur; s.real = real; s.time += now ? 0 : real;
-  s.anims = s.anims.filter(a => { const k = (s.time - a.t0) / a.d; if (k < 0) return true; a.f(a.e(Math.min(1, k))); if (k >= 1 && a.end) a.end(); return k < 1 });
+  const now0 = s.anims; s.anims = []; const keep0 = now0.filter(a => { const k = (s.time - a.t0) / a.d; if (k < 0) return true; a.f(a.e(Math.min(1, k))); if (k >= 1 && a.end) a.end(); return k < 1 }); s.anims = keep0.concat(s.anims);
   if (!now) { if (s.bits.length) flyBits(s, dt); sparkle(s, dt); twinkle(s); show(s) }
   if (s.tick) s.tick(now ? 0 : dt, s.time); for (const f of s.also) f(now ? 0 : dt, s.time);
   if (comp && level < 3) { rpass.scene = s.scene; rpass.camera = s.cam; comp.render(dt) } else R.render(s.scene, s.cam);
@@ -71,7 +71,7 @@ const gold = (r = .24) => mat(0xffb938, r, { metalness: 1, emissive: 0x5a2c00, e
 const shiny = (c, r = .16) => mat(c, r, { metalness: .55, emissive: c, emissiveIntensity: .12 });
 const glow = (c, i = 2.4, x) => new T.MeshBasicMaterial({ color: hot(c, i), ...x });
 function mesh(p, geo, m, x = 0, y = 0, z = 0, shadow = true) { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = shadow; p.add(o); return o }
-const ball = (r, a = 24) => new T.SphereGeometry(r, a, Math.round(a * .7)), rbox = (w, h, d, r = .06) => X.Box ? new X.Box(w, h, d, 3, r) : new T.BoxGeometry(w, h, d);
+let LO = 1; const ball = (r, a = 24) => new T.SphereGeometry(r, Math.max(8, Math.round(a * LO)), Math.max(6, Math.round(a * .7 * LO))), rbox = (w, h, d, r = .06) => X.Box ? new X.Box(w, h, d, 3, r) : new T.BoxGeometry(w, h, d);
 function lights(s, size, pos = [4, 10, 5], power = 2.6, sky = 0xfff0dc, ground = 0x40243a, amb = 1) {
   s.scene.add(new T.HemisphereLight(sky, ground, amb));
   const d = new T.DirectionalLight(0xffe9c9, power); d.position.set(...pos); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); d.shadow.bias = -.0006; d.shadow.normalBias = .02; d.shadow.radius = 4;
@@ -518,6 +518,161 @@ BUILD.ladder = (s, g0, ctx0) => {
   };
 };
 
+/* ---------- 작은 캐릭터: 한 덩어리로 구워서 가볍게 ---------- */
+const baked = {};
+function bake(k, build) {
+  if (baked[k]) return baked[k];
+  const top = new T.Group(); LO = .55; build(top); LO = 1; top.updateMatrixWorld(true);
+  const pos = [], nor = [], col = [], v = V(0, 0, 0), nm = new T.Matrix3(), im = new T.Matrix4(), m = new T.Matrix4(), c = new T.Color(), ic = new T.Color();
+  top.traverse(o => {
+    if (!o.isMesh || !o.geometry.attributes.normal) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, p = g.attributes.position, n = g.attributes.normal;
+    for (let q = 0; q < (o.isInstancedMesh ? o.count : 1); q++) {
+      m.copy(o.matrixWorld); c.copy(o.material.color); if (o.isInstancedMesh) { o.getMatrixAt(q, im); m.multiply(im); if (o.instanceColor) { o.getColorAt(q, ic); c.multiply(ic) } }
+      nm.getNormalMatrix(m); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b) }
+    }
+    if (g !== o.geometry) g.dispose();
+  });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.keep = true; free(top); return baked[k] = g;
+}
+const FOLK = [p => santa(p), p => { deer(p, 0xe0122a, true, 0xb06c38).rotation.y = -1.57 }, p => snowmen({ tw: [] }, p, [[0, 0, 1.5]]), p => { deer(p, 0x1f6fe4, false, 0xd0a372, 0, true).rotation.y = -1.57 }, p => { const g = snowmen({ tw: [] }, p, [[9, 0, .01], [0, 0, 1.5]]); return g }, p => { deer(p, 0x12964a, false, 0x7f4a2a).rotation.y = -1.57 }];
+const folk = (p, i) => mesh(p, bake('f' + i % 6, FOLK[i % 6]), new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .08 }));
+function drop(s, k) { const l = s.labels[k]; if (l) { l.el.remove(); delete s.labels[k] } }
+function pop(s, txt, ink, w, at, d = 1.2, size = 190) { const o = sprite(s.scene, txt, ink, w, size); o.position.copy(at); o.material.color.set(0xe2e2e2); o.material.depthTest = false; o.renderOrder = 9; s.go(.35, k => o.scale.set(w * k + .01, w / 2 * k + .01, 1), 0, BACK); s.go(.3, k => { o.material.opacity = 1 - k; o.position.y = at.y + k * .5 }, d, LIN, () => { s.scene.remove(o); o.material.map.dispose(); o.material.dispose() }); return o }
+
+/* ---------- 윷놀이: 눈 마을 한가운데 윷판 ---------- */
+const YR = 2.7, yutAt = n => {
+  const C = [[YR, YR], [YR, -YR], [-YR, -YR], [-YR, YR]], mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  if (n < 20) return mix(C[Math.floor(n / 5)], C[(Math.floor(n / 5) + 1) % 4], n % 5 / 5); if (n === 22) return [0, 0];
+  return n < 22 ? mix(C[1], [0, 0], (n - 19) / 3) : n < 25 ? mix([0, 0], C[3], (n - 22) / 3) : n < 27 ? mix(C[2], [0, 0], (n - 24) / 3) : mix([0, 0], C[0], (n - 26) / 3);
+};
+G3.yutAt = yutAt;
+function stick(p, back) {
+  const g = new T.Group(), L = 2, r = .23, geo = new T.CylinderGeometry(r, r, L, 22, 1, false, 0, Math.PI); geo.rotateZ(-Math.PI / 2); geo.rotateY(Math.PI / 2); p.add(g); mesh(g, geo, mat(0x5a2a12, .35));
+  const f = new T.PlaneGeometry(r * 2, L); f.rotateX(-Math.PI / 2); mesh(g, f, new T.MeshStandardMaterial({ roughness: .4, map: drawTex(96, 420, (x, w, h) => { x.fillStyle = '#ffe9bd'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c9142b'; x.lineWidth = 6; x.strokeRect(7, 7, w - 14, h - 14); x.lineWidth = 5; x.lineCap = 'round'; flake(x, 48, 80, 26); flake(x, 48, h - 80, 26); if (back) { x.fillStyle = '#c9142b'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `56px ${FONT}`; x.fillText('빽', 48, 180); x.fillText('도', 48, 242) } else flake(x, 48, h / 2, 34) }) }), 0, .004);
+  for (const z of [-.62, 0, .62]) for (const q of [-1, 1]) { const b = mesh(g, new T.CapsuleGeometry(.022, .24, 3, 6), gold(.3), 0, -r - .003, z, false); b.rotation.set(Math.PI / 2, 0, q * .7) } return g;
+}
+BUILD.yut = (s, g0, ctx0) => {
+  s.scene.background = new T.Color(0x1a2560); s.scene.fog = new T.Fog(0x24327a, 15, 32); lights(s, 7, [4, 11, 6], .95, 0x9fb4ff, 0x1c1c5a, .42); s.scene.environmentIntensity = .2; s.cam.position.set(0, 8.8, 7.6); s.dotSize = .26; ground(s.scene, 0x6f88cc, 60, 50).position.y = -.55;
+  const f = []; for (let i = 0; i < 14; i++) f.push([-10 + i * 1.6 + rnd(-.3, .3), rnd(-10, -7.4), rnd(.9, 1.5), -.5]); for (const [x, z] of [[-5.2, -3.4], [5.3, -3.2], [-5.6, -.6], [5.7, -.4], [-5.7, 2.2], [5.8, 2.4]]) f.push([x, z, rnd(.7, 1), -.5]); forest(s.scene, f, 7, .75, .8);
+  bigTree(s, s.scene, -2.9, -5.9, 1.05, -.5); const cb = cabin(s, s.scene, 2.9, -6.3, 1, -.25); cb.position.y = -.5; snowmen(s, s.scene, [[-4.4, -4.6, .9, -.5], [4.9, -4.9, .9, -.5]]); gifts(s.scene, [[-1.5, -5, .6, 0, .3, -.5], [-3.9, -5, .5, 2, -.3, -.5], [1.1, -5.2, .5, 1, .5, -.5]]); snow(s, 14, 9, 14, 170, -.5); lamp(s.scene, 0xffb866, 9, 11, 0, 3.6, 1); lamp(s.scene, 0xffc890, 6, 7, 0, 2.6, 5.4);
+  const B = YR * 2 + 1.25, tex = drawTex(1024, 1024, (x, w) => {
+    const g = x.createRadialGradient(512, 512, 40, 512, 512, 720); g.addColorStop(0, '#a8142c'); g.addColorStop(.6, '#6e0a20'); g.addColorStop(1, '#3a0414'); x.fillStyle = g; x.fillRect(0, 0, w, w); const P = n => yutAt(n).map(q => (q / B + .5) * w);
+    x.strokeStyle = '#ffffff14'; x.lineWidth = 4; x.lineCap = 'round'; for (const [a, b] of [[512, 250], [512, 774], [250, 512], [774, 512]]) flake(x, a, b, 92); x.strokeStyle = '#f0c050'; x.lineWidth = 7; x.strokeRect(22, 22, w - 44, w - 44); x.lineWidth = 2; x.strokeRect(36, 36, w - 72, w - 72);
+    for (const [c, l] of [['#5a1c06', 16], ['#ffd56b', 9]]) { x.strokeStyle = c; x.lineWidth = l; x.beginPath(); for (const n of [0, 5, 10, 15, 0]) x.lineTo(...P(n)); x.moveTo(...P(5)); x.lineTo(...P(15)); x.moveTo(...P(10)); x.lineTo(...P(0)); x.stroke() }
+    for (let n = 0; n < 29; n++) if (n < 20 || n !== 22 || true) { const [a, b] = P(n), big = [0, 5, 10, 15, 22].includes(n), r = big ? 62 : 38; x.fillStyle = '#5a1c06'; x.beginPath(); x.arc(a, b, r + 7, 0, 7); x.fill(); const q = x.createRadialGradient(a, b - r * .3, 3, a, b, r); q.addColorStop(0, big ? '#fff6cf' : '#ffffff'); q.addColorStop(1, big ? '#f0ae2e' : '#c4d8f4'); x.fillStyle = q; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); x.strokeStyle = big ? '#b3122a' : '#6f93cc'; x.lineWidth = big ? 5 : 3; if (n) flake(x, a, b, r * .66); else { x.fillStyle = '#b3122a'; x.font = `46px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('출발', a, b + 3) } }
+  });
+  mesh(s.scene, rbox(B + .35, .45, B + .35, .16), mat(0x6a3216, .3), 0, -.25); const tp = mesh(s.scene, new T.PlaneGeometry(B, B), new T.MeshStandardMaterial({ map: tex, roughness: .4 }), 0, .005, 0); tp.rotation.x = -Math.PI / 2; tp.castShadow = false; const E2 = B / 2 + .1; for (const q of [-1, 1]) { mesh(s.scene, new T.CylinderGeometry(.09, .09, B + .2, 12), candy(18), q * E2, .02, 0).rotation.x = Math.PI / 2; mesh(s.scene, new T.CylinderGeometry(.09, .09, B + .2, 12), candy(18), 0, .02, q * E2).rotation.z = Math.PI / 2; for (const r of [-1, 1]) mesh(s.scene, ball(.19), gold(), q * E2, .06, r * E2) }
+  bulbs(s, s.scene, Array.from({ length: 48 }, (_, i) => { const u = i % 12 / 12 * 2 - 1, k = Math.floor(i / 12), a = [[u, -1], [1, u], [-u, 1], [-1, -u]][k]; return [a[0] * (E2 + .13), -.06, a[1] * (E2 + .13)] }), .06, 3.4);
+  const seats = [...g0.seats].sort((a, b) => a - b), N = seats.length, SW = 7 / N, home = (i, j) => V((seats.indexOf(i) - (N - 1) / 2) * SW + (j - .5) * Math.min(.72, SW * .44), -.02, E2 + .85), KH = N > 4 ? .27 : .34, bits = {}, hue = i => HUE[g0.seats.indexOf(i)];
+  mesh(s.scene, rbox(7.4, .24, 1.1, .1), mat(0x7a1226, .4), 0, -.16, E2 + .85);
+  for (const i of g0.seats) bits[i] = [0, 1].map(j => { const g = new T.Group(), m = folk(g, i), r = mesh(g, new T.TorusGeometry(1, .15, 8, 30), glow(hue(i), .95), 0, .1, 0, false); r.rotation.x = Math.PI / 2; g.scale.setScalar(KH); s.scene.add(g); return { g, m, r, key: '' } });
+  const tray = new T.Group(); tray.position.set(0, 1.55, .3); tray.visible = false; s.scene.add(tray); mesh(tray, new T.CylinderGeometry(1.75, 1.6, .16, 50), mat(0x0c5a36, .6), 0, -.1); mesh(tray, new T.TorusGeometry(1.75, .09, 10, 60), gold(), 0, 0).rotation.x = Math.PI / 2;
+  const st = [0, 1, 2, 3].map(i => stick(s.scene, i === 0)), rest = i => V((i - 1.5) * .62, .1, -E2 - .75); st.forEach((o, i) => { o.position.copy(rest(i)); o.scale.setScalar(.62) }); const marks = new T.Group(); s.scene.add(marks);
+  let g = g0, first = true, rollN = 0, walkN = 0, won = false, busy = 0;
+  const spot = (i, j) => { const n = g.pos[i][j]; if (n < 0 || n === 99) return home(i, j); const [x, z] = yutAt(n), two = g.pos[i][1 - j] === n; return V(x + (two ? (j - .5) * .46 : 0), .02, z + (two ? (j - .5) * .12 : 0)) };
+  const move = (b, pts, d, delay, end) => { const run = b.run = (b.run || 0) + 1; let from = null; pts.forEach((p, k) => s.go(d, t => { if (b.run !== run) return; if (t === 0 || from == null || from.k !== k) from = { k, p: k ? pts[k - 1] : b.g.position.clone() }; b.g.position.lerpVectors(from.p, p, t); b.g.position.y += Math.sin(t * Math.PI) * .6; if (Math.hypot(p.x - from.p.x, p.z - from.p.z) > .1) b.m.rotation.y = Math.atan2(p.x - from.p.x, p.z - from.p.z) }, delay + k * d, LIN, () => { if (b.run !== run) return; spark(s, p.x, .1, p.z, 0xffffff, 0, 1, .4, .5, 3); if (k === pts.length - 1) { b.m.rotation.y = 0; if (end) end() } })) };
+  function toss(r) {
+    tray.visible = true; s.go(.25, k => tray.scale.setScalar(Math.max(.01, k)), 0, BACK); st.forEach((o, i) => { const a = o.position.clone(), b = V((i - 1.5) * .68, tray.position.y + (r.s[i] ? .24 : .02), .3 + rnd(-.12, .12)), yaw = rnd(-.14, .14), sp = 2 + i % 2, k0 = o.scale.x; s.go(1, t => { o.position.lerpVectors(a, b, t); o.position.y += Math.sin(t * Math.PI) * 2.6; const q = 1 - t; o.rotation.set(q * sp * 6.283, yaw + q * 3, (r.s[i] ? 0 : Math.PI) + q * 6.283); o.scale.setScalar(k0 + (1.12 - k0) * Math.min(1, t * 2)) }, i * .03, LIN) });
+    s.after(1.05, () => { const big = r.k > 3; fountain(s, 0, 2, .3, big ? 140 : 40, r.k < 0 ? 0xff5a4a : 0xffc13a, big ? 7 : 4); if (big) burst(s, V(0, 2.4, .3), 50, PARTY, 'paper', 5); pop(s, ({ '-1': '빽도', 1: '도', 2: '개', 3: '걸', 4: '윷!', 5: '모!' })[r.k], r.k < 0 ? 'red' : 'gold', 4.6, V(0, 3.6, 1.4), .85, 200) });
+    s.go(.35, k => { tray.scale.setScalar(Math.max(.01, 1 - k)); st.forEach((o, i) => { o.position.lerp(rest(i), k); o.scale.setScalar(1.12 - .5 * k) }) }, 2.05, EASE, () => { tray.visible = false });
+  }
+  return {
+    fit(a) { s.cam.fov = a < .95 ? 50 : a < 1.2 ? 47 : 41 },
+    set(a, { me, players, esc }) {
+      g = a; const wk = g.walk && g.walk.n !== walkN && !first ? g.walk : null; if (g.walk) walkN = g.walk.n; const skip = {};
+      if (g.roll && g.roll.n !== rollN) { rollN = g.roll.n; if (!first) toss(g.roll) }
+      if (wk) {
+        const d = .33, T0 = wk.path.length * d; for (const j of wk.ps) {
+          const b = bits[wk.i][j], fin = wk.path[wk.path.length - 1] === 99, pts = wk.path.filter(n => n !== 99).map(n => { const [x, z] = yutAt(n); return V(x + (wk.ps.length > 1 ? (j - .5) * .46 : 0), .02, z) }); if (!fin) pts[pts.length - 1] = spot(wk.i, j); skip[wk.i + '-' + j] = 1; b.key = g.pos[wk.i][j] + ':' + spot(wk.i, j).x;
+          if (pts.length) move(b, pts, d, 0); if (fin) { const p = pts.length ? pts[pts.length - 1] : b.g.position.clone(); s.go(.9, k => { b.g.position.set(p.x, k * 3.4, p.z); b.g.rotation.y = k * 12; b.g.scale.setScalar(Math.max(.01, KH * (1 - k * k))) }, pts.length * d + .02, LIN, () => { b.g.visible = false; firework(s, p.x * .6, 3, p.z * .5, hue(wk.i), .6) }); s.after(pts.length * d, () => { fountain(s, p.x, .2, p.z, 90, 0xffc13a, 6); pop(s, '골인!', 'gold', 3.6, V(p.x * .5, 2.4, 1.6), .9, 170) }) }
+        }
+        for (const [i, j] of wk.ate) { const b = bits[i][j]; skip[i + '-' + j] = 1; b.key = '-1:' + home(i, j).x; const p = b.g.position.clone(), h = home(i, j), run = b.run = (b.run || 0) + 1; s.go(.75, k => { if (b.run !== run) return; b.g.position.lerpVectors(p, h, k); b.g.position.y += Math.sin(k * Math.PI) * 3; b.g.rotation.set(k * 12.566, 0, k * 6.283) }, T0, LIN, () => b.g.rotation.set(0, 0, 0)) }
+        if (wk.ate.length) { const [x, z] = yutAt(wk.path[wk.path.length - 1]); s.after(T0, () => { fountain(s, x, .5, z, 90, 0xff6a3a, 5); burst(s, V(x, .6, z), 34, PARTY, 'paper', 5); pop(s, '잡았다!', 'red', 4.6, V(x * .3, 2.6, 1.4), .95, 150) }) }
+      }
+      for (const i of g.seats) {
+        g.pos[i].forEach((n, j) => { const b = bits[i][j], to = spot(i, j), key = n + ':' + to.x; if (skip[i + '-' + j] || b.key === key) return; b.key = key; if (n === 99) { b.g.visible = false; return } b.g.visible = true; if (first) b.g.position.copy(to); else move(b, [to], .3, 0) });
+        const dn = g.pos[i].filter(n => n === 99).length; label(s, 'h' + i, `<b>${esc(players[i].name.slice(0, N > 4 ? 3 : 8))}${dn ? ' ' + '⭐'.repeat(dn) : ''}</b>`, V(home(i, .5).x, -.1, E2 + 1.95), `${g.turn === i && g.ph !== 'result' ? 'turn' : ''} ${g.win === i ? 'win' : ''}`);
+      }
+      marks.children.slice().forEach(o => { o.geometry.dispose(); o.material.dispose(); marks.remove(o) }); for (const k of Object.keys(s.labels)) if (k[0] === 't') drop(s, k); const seen = {};
+      for (const o of g.opts || []) { if (seen[o.to]) continue; seen[o.to] = 1; const [x, z] = o.to === 99 ? [YR + .1, YR + .55] : yutAt(o.to), c = o.eat.length ? 0xff4a3a : o.to === 99 ? 0xffc13a : 0x5affa0; if (o.to !== 99) mesh(marks, new T.TorusGeometry(.36, .055, 8, 34), glow(c, 2.4), x, .08, z, false).rotation.x = Math.PI / 2; label(s, 't' + o.to, `<button data-mv="${o.p},${o.q}">${ctx0.yut[o.k]}</button>`, V(x, .75, z), 'go') }
+      if (g.ph === 'result' && !won && g.win != null) { won = true; const x = home(g.win, .5).x; if (!first) { bits[g.win].forEach((b, j) => { b.g.visible = true; b.g.rotation.set(0, 0, 0); b.g.position.set((j - .5) * 1.5, .02, .4); s.go(.7, k => b.g.scale.setScalar(Math.max(.01, k * .62)), j * .15, BACK) }); burst(s, V(0, 1.4, .6), 80, PARTY, 'paper', 7); burst(s, V(0, 1, .6), 34, [], 'coin', 7); fountain(s, 0, .4, .5, 140, 0xffc13a, 8) } party(s, 12, [-4, 4, 1.5, 3.4, -5, -2], .6, .3) }
+      first = false;
+    },
+    tick(dt, t) { const p = 1 + Math.sin(t * 6) * .13; for (const o of marks.children) o.scale.setScalar(p); for (const i of g.seats) { const on = g.turn === i && g.ph !== 'result'; bits[i].forEach((b, j) => { b.r.scale.setScalar(on ? 1 + Math.sin(t * 5) * .14 : 1); b.m.position.y = won && g.win === i ? Math.abs(Math.sin(t * 5 + j)) * 1 : on ? Math.abs(Math.sin(t * 4 + j)) * .22 : 0 }) } s.cam.position.x = Math.sin(t * .3) * .35; s.cam.lookAt(0, 0, .55) }
+  };
+};
+
+/* ---------- 폭탄 선물 돌리기 ---------- */
+function bombGift(s, p) {
+  const g = gift(p, 1.1, ...GIFTS[0]), c = mesh(g, new T.CylinderGeometry(.36, .36, .09, 32), gold(), 0, .4, .63); c.rotation.x = Math.PI / 2; const face = mesh(g, new T.CircleGeometry(.31, 30), new T.MeshBasicMaterial({ map: drawTex(128, 128, x => { x.fillStyle = '#fffdf2'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#c9142b'; x.beginPath(); x.moveTo(64, 64); x.arc(64, 64, 60, -1.57, -.6); x.fill(); x.strokeStyle = '#2a1008'; x.lineWidth = 6; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; x.beginPath(); x.moveTo(64 + Math.cos(a) * 48, 64 + Math.sin(a) * 48); x.lineTo(64 + Math.cos(a) * 58, 64 + Math.sin(a) * 58); x.stroke() } }) }), 0, .4, .68, false), hand = new T.Group(); hand.position.set(0, .4, .7); g.add(hand); mesh(hand, new T.BoxGeometry(.05, .24, .02), mat(0x1a0a08, .3), 0, .1, 0, false);
+  mesh(g, new T.TubeGeometry(new T.CatmullRomCurve3([V(.2, .95, 0), V(.38, 1.25, 0), V(.62, 1.3, 0)]), 14, .04, 7), mat(0xe8c890)); const tip = mesh(g, ball(.09, 12), glow(0xffb040, 4), .64, 1.31, 0, false), fire = halo(g, 0xff7a1a, 1.5, 1, .64, 1.31, 0); return { g, hand, tip, fire, face };
+}
+BUILD.bomb = (s, g0) => {
+  s.scene.background = new T.Color(0x240512); bokeh(s, 70, 18, 9, -7.5, 2.4); const sun = lights(s, 6, [3, 9, 6], 1.7, 0xffd9b0, 0x4a1030, .8); s.dotSize = .26; const fl = mesh(s.scene, new T.CylinderGeometry(4.5, 4.6, .3, 70), [mat(0x6a0d1e, .3), new T.MeshStandardMaterial({ roughness: .4, map: drawTex(512, 512, x => { const g = x.createRadialGradient(256, 256, 20, 256, 256, 256); g.addColorStop(0, '#1a8a55'); g.addColorStop(1, '#04351f'); x.fillStyle = g; x.fillRect(0, 0, 512, 512); x.strokeStyle = '#ffd56b'; x.lineCap = 'round'; x.lineWidth = 5; x.beginPath(); x.arc(256, 256, 236, 0, 7); x.stroke(); flake(x, 256, 256, 120) }) }), mat(0x6a0d1e)], 0, -.15); fl.castShadow = false; mesh(s.scene, new T.TorusGeometry(4.55, .1, 10, 90), gold(), 0, 0).rotation.x = Math.PI / 2; bulbs(s, s.scene, Array.from({ length: 54 }, (_, i) => [Math.cos(i / 54 * 6.283) * 4.62, -.12, Math.sin(i / 54 * 6.283) * 4.62]), .07, 3.6);
+  bigTree(s, s.scene, -4.1, -4.2, 1.15, -.2); bigTree(s, s.scene, 4.2, -4.3, 1.1, -.2); garland(s, s.scene, swag(-6, 6, 5.2, -4.6, 4, .6, 60), .2); gifts(s.scene, [[-2.7, -4, .7, 1, .3], [2.8, -4, .7, 2, -.3], [0, -4.6, .8, 3, .1]]);
+  const seat = (g, me, i) => { const o = g.seats.filter(x => x !== me), n = o.length; if (i === me) return V(0, 0, 2.55); const at = g.seats.indexOf(me), k = at < 0 ? o.indexOf(i) : (g.seats.indexOf(i) - at + g.seats.length) % g.seats.length - 1, a = n > 3 ? .1 + (Math.PI - .2) * k / (n - 1) : Math.PI * (k + 1) / (n + 1); return V(-Math.cos(a) * 3, 0, -Math.sin(a) * 2.3 + (n > 3 ? .2 : .6)) };
+  const who = {}, bm = bombGift(s, s.scene), hotL = lamp(s.scene, 0xff5a1a, 6, 7, 0, 3, 0), ring = mesh(s.scene, new T.TorusGeometry(.8, .07, 8, 44), glow(0xffc13a, 2), 0, .04, 0, false); ring.rotation.x = Math.PI / 2; bm.g.scale.setScalar(.82);
+  let g = g0, first = true, passN = -1, boomN = 0, at = V(0, 0, 0), shake = 0, hidden = false, won = false; const over = i => who[i].p.clone().setY(who[i].h);
+  return {
+    fit(a) { s.cam.fov = a < 1 ? 50 : a < 1.3 ? 45 : 38 },
+    set(a, { me, players, esc }) {
+      g = a; for (const i of g.seats) { if (!who[i]) { const p = seat(g, me, i), o = new T.Group(), m = folk(o, i), k = g.seats.length > 4 ? .56 : .74; o.scale.setScalar(k); o.position.copy(p); o.rotation.y = i === me ? .35 : Math.atan2(-p.x * .5, 6); s.scene.add(o); who[i] = { o, m, p, h: 3.05 * k + .12 } } label(s, 'p' + i, `<b>${esc(players[i].name)}${g.hit[i] ? ' 💥' + g.hit[i] : ''}</b>`, who[i].p.clone().add(V(0, i === me ? -.05 : -.1, .95)), g.turn === i ? 'turn' : '') }
+      if (first) { at = over(g.turn); boomN = g.booms; hidden = g.ph !== 'bomb'; passN = g.passes }
+      if (g.ph === 'bomb' && hidden && !first) { hidden = false; for (const i of g.seats) who[i].m.material.color.set(0xffffff); at = over(g.turn); s.go(.6, k => { bm.g.scale.setScalar(Math.max(.01, k * .82)); at.y = who[g.turn].h + (1 - k) * 3 }, 0, BACK) }
+      if (g.passes !== passN) { passN = g.passes; const p = at.clone(), q = over(g.turn); s.run = (s.run || 0) + 1; const run = s.run; s.go(.36, k => { if (s.run !== run) return; at.lerpVectors(p, q, k); at.y += Math.sin(k * Math.PI) * 1.5; bm.g.rotation.z = Math.sin(k * Math.PI) * 1.2 }, 0, LIN, () => fountain(s, q.x, q.y, q.z, 14, 0xffc13a, 2.4)) }
+      if (g.booms > boomN && g.ph !== 'bomb') { boomN = g.booms; hidden = true; const w = who[g.turn], p = over(g.turn); shake = 1; firework(s, p.x, p.y, p.z, 0xff7a1a, 1.5); firework(s, p.x, p.y + .3, p.z, 0xffe08a, 1); fountain(s, p.x, p.y, p.z, 170, 0xff5a1a, 8); burst(s, p, 46, [0xe8142c, 0xffb52e, 0x1fb75a], 'paper', 7, 1.3); burst(s, p, 16, [0x2a2a30, 0x44444c], 'coal', 6); for (let i = 0; i < 40; i++) spark(s, p.x, p.y, p.z, 0x8a8a9a, rnd(-1.4, 1.4), rnd(.4, 2.2), rnd(-1, 1), rnd(1.4, 2.8), -.5, 1, .3); pop(s, '펑!', 'red', 6, V(p.x * .4, 3.4, 2), 1.3, 220); w.m.material.color.set(0x2c2430); s.go(1, k => { w.o.position.y = Math.sin(k * Math.PI) * 1.9; w.m.rotation.y = k * 12.566 }, .05, LIN, () => { w.o.position.y = 0; w.m.rotation.y = 0 }) }
+      if (g.ph === 'result' && !won) { won = true; hidden = true; for (const i of g.seats) who[i].m.material.color.set(0xffffff); party(s, 10, [-4, 4, 3, 4.6, -4, -2], .7, .3); burst(s, V(0, 1.6, 0), 60, PARTY, 'paper', 7) }
+      first = false;
+    },
+    tick(dt, t) {
+      const h = g.heat || 0, on = g.ph === 'bomb'; shake = Math.max(0, shake - dt * 1.1); s.cam.position.set(Math.sin(t * .4) * .3 + Math.sin(t * 61) * .22 * shake, 6.3 + Math.sin(t * 47) * .2 * shake, 7.9); s.cam.lookAt(0, .95, .1); bm.g.visible = on; ring.visible = on; const sp = [5, 8, 13, 24][h], w = Math.sin(t * sp), W0 = who[g.turn];
+      if (on) { bm.g.position.copy(at); bm.g.position.x += Math.sin(t * 40) * .018 * h; const k = .82 * (1 + Math.max(0, w) * .045 * (h + 1)); if (!s.anims.length) { bm.g.scale.setScalar(k); bm.g.rotation.z = Math.sin(t * 30) * .03 * h } bm.g.rotation.y = Math.sin(t * .9) * .4; bm.hand.rotation.z = -t * (1 + h * 2); bm.fire.scale.setScalar(1.3 + Math.sin(t * 25) * .25 + h * .3); ring.position.set(W0.p.x, .04, W0.p.z); ring.scale.setScalar(1 + w * .08); ring.material.color.copy(hot([0xffc13a, 0xff9a1a, 0xff5a1a, 0xff1a1a][h], 2.2)); if (dt) for (let i = 0; i < 1 + h; i++) spark(s, at.x + .5, at.y + 1.08, at.z, 0xffb040, rnd(-1, 1), rnd(.4, 2), rnd(-.6, .9), rnd(.2, .6), 4, .5, 3) }
+      hotL.position.set(at.x, at.y + .8, at.z + 1); hotL.intensity = on ? 5 + h * 5 * (1 + w * .6) : shake * 60; sun.intensity = 1.7 - (on ? h * .28 : 0);
+      for (const i of g.seats) { const q = who[i]; q.m.position.y = won ? Math.abs(Math.sin(t * 4.5 + i)) * .5 : on && g.turn === i ? Math.abs(Math.sin(t * (6 + h * 3))) * .16 : 0; q.m.rotation.z = on && g.turn === i ? Math.sin(t * (9 + h * 6)) * .05 : Math.sin(t * 1.6 + i) * .03 }
+    }
+  };
+};
+
+/* ---------- 산타 룰렛 ---------- */
+const WT = { jack: ['대박', '#ffcf3a', '#e08a08', '#7a0a1c'], pay: ['나눠주기', '#7a34c8', '#4a1488', '#fff3d9'], mis: ['미션', '#1fa7e8', '#0a5aa8', '#ffffff'], get: ['선물받기', '#1fb765', '#0a6a3a', '#fff8dc'], in: ['칩 내기', '#ff7a2a', '#b83c08', '#fff3d9'], half: ['절반', '#ff4f9a', '#b8125a', '#ffffff'], again: ['한번더', '#fff3d9', '#e6c58a', '#a80f22'], x: ['꽝', '#5a6480', '#2c3450', '#dfe8ff'] };
+const wheelTex = W12 => drawTex(1024, 1024, (x, w) => {
+  x.translate(512, 512); W12.forEach((k, i) => { const [t, a, b, c] = WT[k], m = i * Math.PI / 6 - Math.PI / 2, g = x.createRadialGradient(0, 0, 90, 0, 0, 505); g.addColorStop(0, b); g.addColorStop(.75, a); g.addColorStop(1, b); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 508, m - Math.PI / 12, m + Math.PI / 12); x.fill(); x.strokeStyle = '#ffe08a'; x.lineWidth = 6; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(m - Math.PI / 12) * 508, Math.sin(m - Math.PI / 12) * 508); x.stroke();
+    x.save(); x.rotate(m + Math.PI / 2); x.textAlign = 'center'; x.textBaseline = 'middle'; const L = [...t.replace(' ', '')], z = L.length < 3 ? 104 : L.length < 4 ? 80 : 66; x.font = `${z}px ${FONT}`; x.lineJoin = 'round'; L.forEach((ch, j) => { const y = -440 + j * z * 1.02; x.strokeStyle = c === '#7a0a1c' || c === '#a80f22' ? '#fff6cf' : '#1a0414cc'; x.lineWidth = 9; x.strokeText(ch, 0, y); x.fillStyle = c; x.fillText(ch, 0, y) }); x.restore() });
+  x.strokeStyle = '#ffe08a'; x.lineWidth = 12; x.beginPath(); x.arc(0, 0, 500, 0, 7); x.stroke();
+});
+function wheelModel(s, p, W12, R0) {
+  const g = new T.Group(); p.add(g); const w = new T.Group(); g.add(w); mesh(w, new T.CircleGeometry(R0, 80), new T.MeshStandardMaterial({ map: wheelTex(W12), roughness: .35, metalness: .1, emissive: 0xffffff, emissiveIntensity: .16 }), 0, 0, .06, false); w.children[0].material.emissiveMap = w.children[0].material.map; mesh(w, new T.CylinderGeometry(R0, R0, .1, 60), mat(0x5a1c10), 0, 0, 0).rotation.x = Math.PI / 2;
+  inst(w, ball(.065 * R0 / 2.3, 12), gold(.15), W12.map((_, i) => { const a = (i + .5) * Math.PI / 6; return { p: [Math.sin(a) * R0 * .97, Math.cos(a) * R0 * .97, .13] } })); mesh(w, new T.CylinderGeometry(R0 * .2, R0 * .23, .22, 40), gold(), 0, 0, .12).rotation.x = Math.PI / 2; mesh(w, starGeo(R0 * .15, .1), mat(0xe8142c, .2, { metalness: .4, emissive: 0xc0101c, emissiveIntensity: .5 }), 0, 0, .3);
+  mesh(g, new T.TorusGeometry(R0 * 1.06, R0 * .075, 16, 90), mat(0xb00f26, .18, { metalness: .35 })); for (const r of [.985, 1.135]) mesh(g, new T.TorusGeometry(R0 * r, R0 * .018, 8, 90), gold(), 0, 0, .06); bulbs(s, g, Array.from({ length: 36 }, (_, i) => [Math.cos(i / 36 * 6.283) * R0 * 1.06, Math.sin(i / 36 * 6.283) * R0 * 1.06, R0 * .085]), R0 * .032, 4, [0xffd070, 0xffffff, 0xff5a4a]); return { g, w };
+}
+BUILD.wheel = (s, g0, ctx0) => {
+  s.scene.background = new T.Color(0x1c040c); lights(s, 5, [3, 8, 7], 1.9, 0xffd9b0, 0x4a1020, .9); s.dotSize = .24; const R0 = 2.15, CY = 2.75, SEG = Math.PI / 6;
+  const cg = new T.PlaneGeometry(18, 10, 170, 1), cp = cg.attributes.position; for (let i = 0; i < cp.count; i++) { const x = cp.getX(i); cp.setZ(i, Math.sin(x * 5.2) * .22 + Math.sin(x * 2.1) * .12) } cg.computeVertexNormals(); mesh(s.scene, cg, mat(0x3a1a8a, .48, { side: T.DoubleSide, metalness: .12, emissive: 0x100438 }), 0, 3.5, -3).castShadow = false; garland(s, s.scene, swag(-6, 6, 6.1, -1.9, 4, .5, 70), .2); const fl = mesh(s.scene, new T.CylinderGeometry(6, 6, .3, 70), mat(0x5a1c10, .14, { metalness: .3 }), 0, -.15); fl.castShadow = false;
+  const ry = rays(s, s.scene, 0xffb84a, 11, .3, 0, CY, -2.2), { g: wg, w } = wheelModel(s, s.scene, ctx0.wheel, R0); wg.position.set(0, CY, 0); for (const q of [-1, 1]) { const l = mesh(s.scene, new T.CylinderGeometry(.13, .13, 3.2, 16), candy(6), q * .95, 1.3, -.35); l.rotation.z = q * .42 } mesh(s.scene, rbox(3.6, .3, 1.1, .1), gold(.3), 0, .12, -.2);
+  const ptr = new T.Group(); ptr.position.set(0, CY + R0 * 1.16, .3); s.scene.add(ptr); const pc = mesh(ptr, new T.ConeGeometry(.24, .72, 4), mat(0xff2a3c, .15, { metalness: .4, emissive: 0xd0101c, emissiveIntensity: .7 }), 0, -.3); pc.rotation.x = Math.PI; mesh(ptr, ball(.2), gold(), 0, .06); halo(ptr, 0xffc13a, 1.4, .6, 0, 0, .1);
+  const n = santa(s.scene), d = deer(s.scene, 0x0f7a45, true, 0xb06c38, 0, true); n.scale.setScalar(.74); n.position.set(-2.35, 0, 1.5); n.rotation.y = .45; d.scale.setScalar(.6); d.position.set(2.45, 0, 1.4); d.rotation.y = -2.1; gifts(s.scene, [[-1.25, 1.7, .5, 1, .3], [1.3, 1.8, .46, 2, -.4], [-3.2, .5, .6, 3, .2], [3.3, .4, .62, 0, -.2]]);
+  const wedge = mesh(wg, new T.CircleGeometry(R0 * .97, 14, Math.PI / 2 - SEG / 2, SEG), new T.MeshBasicMaterial(add({ color: hot(0xfff0b0, .55) })), 0, 0, .2, false); wedge.visible = false; let g = g0, ctx = ctx0, a0 = 0, a1 = 0, spinN = 0, key = '', peg = 0, kick = 0, first = true, won = false, zoom = 0;
+  return {
+    fit(a) { s.cam.fov = 2 * Math.atan(Math.max(6.1 / a, 6.3) / 2 / 9.6) * 180 / Math.PI },
+    set(a, b) {
+      g = a; ctx = b; if (g.spins !== spinN) { spinN = g.spins; a0 = w.rotation.z % 6.2832; const to = (g.res + g.off) * SEG; a1 = to + Math.ceil((a0 + 34 - to) / 6.2832) * 6.2832; if (first && g.st !== 'spin') a0 = a1 }
+      const k = g.spins + g.st; if (k !== key) {
+        key = k; const r = ctx.wheel[g.res], at = V(0, CY, 1); if (!first && g.ph !== 'result') {
+          if (g.st === 'mission') { pop(s, '미션!', 'white', 4.6, V(0, CY + .2, 1.6), 1.5, 180); fountain(s, 0, CY, 1, 110, 0x5ab8ff, 6) }
+          if (g.st === 'show') { const up = g.d > 0; if (r !== 'again') pop(s, g.d ? (up ? '+' : '') + g.d : r === 'x' ? '꽝' : '0', up ? 'gold' : g.d < 0 ? 'red' : 'white', 5, V(0, CY + .2, 1.6), 1.7, 200); else pop(s, '한번더!', 'gold', 5, V(0, CY + .2, 1.6), 1.7, 150); if (up) { burst(s, at, r === 'jack' ? 60 : 16 + g.d * 2, [], 'coin', 7); burst(s, at, r === 'jack' ? 90 : 30, PARTY, 'paper', 6); fountain(s, 0, CY, .8, r === 'jack' ? 220 : 90, 0xffc13a, 7); if (r === 'jack') party(s, 12, [-3, 3, 2.5, 5, -1.6, -1], .7, .22) } else fountain(s, 0, CY, .8, 40, g.d < 0 ? 0xff4a1a : 0x9ab4ff, 4) }
+        }
+      }
+      if (g.ph === 'result' && !won) { won = true; party(s, 12, [-3, 3, 2.5, 5, -1.6, -1], .7, .3); burst(s, V(0, 4, 1), 80, PARTY, 'paper', 5); burst(s, V(0, 4, 1), 30, [], 'coin', 5) } first = false;
+    },
+    tick(dt, t) {
+      const on = s.busy = g.st === 'spin' && g.ph !== 'result', q = on ? Math.min(1, Math.max(0, ctx.elapsed(5600) / 5.15)) : 1, e = 1 - (1 - q) ** 3.4, z = spinN ? a0 + (a1 - a0) * e : Math.sin(t * .4) * .1; w.rotation.z = z; const p = Math.floor(z / SEG + .5); if (p !== peg) { peg = p; if (on) { kick = 1; if (ctx.tick) ctx.tick() } } kick = Math.max(0, kick - dt * 9); ptr.rotation.z = -kick * .4;
+      wedge.visible = !!spinN && (!on || q >= 1) && g.st !== 'ready'; wedge.rotation.z = g.off * SEG; wedge.material.opacity = .5 + Math.sin(t * 9) * .5; ry.material.color.copy(hot(0xffb84a, on ? .2 + e * .4 : .3)); const zt = on && q > .45 && q < 1 ? 1 : 0; zoom += (zt - zoom) * Math.min(1, s.real * 1.6); s.cam.position.set(Math.sin(t * .4) * .3 * (1 - zoom), 2.9 + zoom * 1.1, 9.6 - zoom * 3.2); s.cam.lookAt(0, 2.72 + zoom * 1, 0);
+      if (on && dt) for (let i = 0; i < 2; i++) { const r = rnd(0, 6.283), v = (1 - q) * 3; spark(s, Math.cos(r) * R0 * 1.1, CY + Math.sin(r) * R0 * 1.1, .2, any([0xffc13a, 0xff5a4a, 0xffffff]), -Math.sin(r) * v, Math.cos(r) * v, .3, .7, .6, .6, 2.2) }
+      n.position.y = Math.abs(Math.sin(t * 2.4)) * (on ? .16 : .05); n.userData.arms[1].rotation.z = 1.7 + Math.sin(t * (on ? 9 : 3)) * .35; d.userData.head.rotation.z = Math.sin(t * (on ? 5 : 1.4)) * .14; d.userData.b.position.y = on ? Math.abs(Math.sin(t * 5)) * .12 : 0
+    }
+  };
+};
+
 /* ---------- 게임 고르기 그림 ---------- */
 G3.makeIcons = async src => {
   if (G3.icons.race) return; const card = m => src({ m, k: '광' }); cardTex(card(3)); cardTex(card(8)); await Promise.all([texReady[card(3)], texReady[card(8)]]); if (G3.failed || !G3.on) return;
@@ -531,6 +686,9 @@ G3.makeIcons = async src => {
   shot('race', s => { deer(s.scene, 0xe0122a, true, 0xb06c38, 0, true).rotation.y = -.75 }, [.6, 2.3, 5.6], [.5, 2.05, 0], 24);
   shot('ladder', s => { for (const x of [-.6, .6]) mesh(s.scene, new T.CylinderGeometry(.13, .13, 2.5, 18), candy(3), x, 0); for (const y of [-.75, 0, .75]) mesh(s.scene, new T.CylinderGeometry(.09, .09, 1.2, 14), gold(), 0, y).rotation.z = Math.PI / 2; mesh(s.scene, ball(.36, 30), shiny(0x1f7dff, .1), .15, .3, .4); mesh(s.scene, new T.CylinderGeometry(.09, .09, .12, 12), gold(), .15, .7, .4); s.scene.rotation.z = -.2 }, [0, 0, 5.4], [0, 0, 0]);
   shot('draw', s => { prize(s.scene, '1').rotation.x = .1 }, [0, 1.4, 4.4], [0, -.02, 0]);
+  shot('yut', s => { [[-.5, .32, 0], [.12, .1, 0], [.72, -.2, 1]].forEach(([x, z, f], i) => { const o = stick(s.scene, i === 1); o.position.set(x, 0, i * .05); o.rotation.set(Math.PI / 2 - .25, 0, 0); if (f) o.rotation.y = Math.PI; const g = new T.Group(); g.rotation.z = z; g.add(o); s.scene.add(g) }) }, [0, .2, 5], [.05, 0, 0]);
+  shot('bomb', s => { bombGift(s, s.scene).g.rotation.y = .5 }, [0, 1.9, 4.4], [.05, .68, 0]);
+  shot('wheel', s => { const o = wheelModel(s, s.scene, root.E.WHEEL, 1.05); o.g.rotation.y = -.35 }, [0, .2, 5], [0, 0, 0]);
   [[0xe0122a, true, 0xb06c38, true], [0xf0a010, false, 0x7f4a2a], [0x1f6fe4, false, 0xd0a372], [0x12964a, false, 0x9b6540]].forEach(([c, n, f, h], i) => shot('d' + i, s => { deer(s.scene, c, n, f, 0, h).rotation.y = -1.05 }, [.3, 2.4, 4.6], [.4, h ? 2.2 : 2.1, .65], h ? 29 : 27));
   shot('a0', s => { santa(s.scene).rotation.y = .15 }, [0, 1.95, 3.6], [0, 1.72, 0], 30);
   shot('a1', s => { deer(s.scene, 0xe0122a, true, 0xb06c38).rotation.y = -1.15 }, [.3, 2.4, 4.4], [.38, 2.12, .7], 26);

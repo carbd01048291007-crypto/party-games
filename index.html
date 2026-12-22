@@ -131,6 +131,14 @@ input{border:0;box-shadow:inset 0 0 0 2px #d9a04a;background:#1c0616}input[type=
 .stage.hero{margin:-124px -16px 0;height:calc(var(--h) + 98px);border-radius:0;box-shadow:none;background:linear-gradient(#0b1040,#3a4a9a);-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent)}.stage.hero::after{box-shadow:none}
 .title{position:relative;margin:-92px 0 14px;text-align:center;z-index:2}.title p{margin:10px 0 0;color:#ffeeda;text-shadow:0 1px 4px #000}
 .lab3 div{background:linear-gradient(180deg,#5a1230ee,#1f0718ee);border:0;box-shadow:inset 0 0 0 1.5px #d9a04a,0 3px 8px #0009;border-radius:11px}.lab3 b{color:#fff1d0}.lab3 .turn,.lab3 .win{box-shadow:inset 0 0 0 2.5px var(--gold),0 0 18px #ffb52eaa}
+/* 윷놀이·폭탄·룰렛 */
+.huge{font-size:30px;min-height:72px;margin:0 0 6px;animation:hg 1.1s ease-in-out infinite}@keyframes hg{50%{transform:scale(1.025)}}.big{font-size:24px;color:var(--gold);margin:8px 0}
+.have{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 10px}.have b{font:22px/1 Jua,sans-serif;font-weight:400;background:var(--cream);color:var(--ink);border-radius:10px;padding:8px 12px}.have .hi{background:var(--gold)}.have .bk{background:#ff8a7a}
+.mv{margin-top:0}.mv button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}.mv b{font-weight:400;font-size:25px;margin-right:6px}.mv em{font-style:normal;color:#b3122a;flex:none}
+.goal{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.goal div{flex:1 0 auto;background:var(--deep);border-radius:10px;padding:6px 10px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;border:2px solid transparent}.goal .on{border-color:var(--gold)}.goal i{width:13px;height:13px;border-radius:50%}.goal b{color:var(--gold);font-weight:400}
+.pass{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px}.pass button{display:grid;justify-items:center;align-content:center;gap:1px;padding:6px 4px;font-size:18px;line-height:1.15;min-height:92px}.pass img{width:50px;height:50px;border-radius:50%;background:radial-gradient(circle,#ffd98a,#a8142c)}.pass .sel{opacity:1;outline:4px solid var(--gold)}
+.pen small{font-size:16px;color:var(--gold)}.pen big{display:block;font:29px/1.25 Jua,sans-serif;margin-top:4px}button.ok{background:linear-gradient(#2fd070,#0f8a4a)}
+.lab3 .go{background:none;box-shadow:none;padding:0;pointer-events:auto}.lab3 .go button{width:auto;min-height:36px;min-width:42px;padding:3px 8px;font-size:17px;border-radius:11px;pointer-events:auto}
 /* 승리 연출 */
 #cele{position:fixed;inset:0;z-index:50;pointer-events:none;display:grid;place-content:center;justify-items:center;overflow:hidden;animation:cf 2.9s both}@keyframes cf{0%{opacity:0}7%,80%{opacity:1}100%{opacity:0}}
 #cele::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#1a0414b0,#05020acc)}
@@ -139,7 +147,7 @@ input{border:0;box-shadow:inset 0 0 0 2px #d9a04a;background:#1c0616}input[type=
 #cele b{position:relative;font:clamp(76px,27vw,150px)/1 "Black Han Sans",Jua,sans-serif;font-weight:400;background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #b3122a) drop-shadow(0 6px 0 #5a0614) drop-shadow(0 0 26px #ffa52e);animation:zm .6s cubic-bezier(.2,1.7,.4,1) both;padding:0 .06em}@keyframes zm{from{transform:scale(3.2) rotate(-9deg);opacity:0}}
 #cele span{position:relative;font:clamp(28px,9vw,46px)/1.2 "Black Han Sans",Jua,sans-serif;color:#fff;text-shadow:0 2px 0 #7a0a1c,0 0 16px #ff8a2e;animation:zm .5s .25s cubic-bezier(.2,1.5,.4,1) both}
 #cele.sad b{font-size:clamp(50px,16vw,90px);background-image:linear-gradient(#fff,#a9c4ee);filter:drop-shadow(0 4px 0 #1c2a5a)}#cele.sad .ry{display:none}
-@media(prefers-reduced-motion:reduce){#wire .b,.game::after,#cele *{animation:none}}
+@media(prefers-reduced-motion:reduce){#wire .b,.game::after,.huge,#cele *{animation:none}}
 </style>
 </head>
 <body>
@@ -152,9 +160,9 @@ input{border:0;box-shadow:inset 0 0 0 2px #d9a04a;background:#1c0616}input[type=
 </main>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="engine.js?v=10"></script>
-<script src="sound.js?v=10"></script>
-<script src="scene3d.js?v=10"></script>
+<script src="engine.js?v=11"></script>
+<script src="sound.js?v=11"></script>
+<script src="scene3d.js?v=11"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -246,7 +254,7 @@ function onHost(d) {
   const i = S.players.findIndex(x => x.id === d.id), l = links.get(d.id);
   if (d.t !== 'act' || i < 1 || !l) return;
   l.seen = Date.now();
-  if (d.a && d.a.t === 'sutda' && d.got !== S.n) return tell(d.id); // 지난 화면에서 누른 베팅은 받지 않는다
+  if (d.a && ['sutda', 'move'].includes(d.a.t) && d.got !== S.n) return tell(d.id); // 지난 화면에서 누른 베팅은 받지 않는다
   if (E.act(S, i, d.a, Date.now())) push();
 }
 const tell = id => send(id, { t: 'v', n: S.n, v: E.view(S, S.players.findIndex(p => p.id === id), Date.now()) });
@@ -299,7 +307,7 @@ $('#bBgm').onclick = () => { Snd.bgm = !Snd.bgm; save('snd', { ...load('snd'), b
 $('#bFx').onclick = () => { Snd.fx = !Snd.fx; save('snd', { ...load('snd'), fx: Snd.fx }); sndUI(); Snd.unlock(); Snd.play('join') };
 // 핸드폰 여러 대가 한자리에서 같이 울리면 시끄러워서, 음악은 처음에 방장 것만 켠다
 function bgmDefault() { const x = load('snd') || {}; Snd.bgm = x.bgm ?? role === 'host'; sndUI(); Snd.music(songFor(V)) }
-const songFor = v => !v || !v.G ? 'carol' : ['race', 'ladder'].includes(v.G.type) ? v.G.ph === 'run' ? 'race' : 'carol' : v.G.type === 'draw' ? 'auction' : v.G.type;
+const songFor = v => !v || !v.G ? 'carol' : ['race', 'ladder'].includes(v.G.type) ? v.G.ph === 'run' ? 'race' : 'carol' : ({ draw: 'auction', wheel: 'auction', yut: 'sutda', bomb: 'liar' })[v.G.type] || v.G.type;
 for (const e of ['pointerdown', 'click', 'keydown']) document.addEventListener(e, Snd.unlock, true);
 document.addEventListener('click', e => { if (e.target.closest('button:not(:disabled)')) Snd.play('tap') });
 function sounds(o, v) {
@@ -331,13 +339,29 @@ function sounds(o, v) {
     if (g.turn === v.me && a.turn !== v.me) Snd.play('turn', 0, .6);
     return;
   }
+  if (g.type === 'yut') {
+    const d3 = G3.use(), mineNow = x => x.turn === v.me && (x.st === 'throw' || x.st === 'move');
+    if (g.roll && (!a.roll || a.roll.n !== g.roll.n)) { Snd.play('yut', 0, d3 ? 0 : -.9); if (g.roll.k > 3) Snd.play('win', 0, d3 ? 1.2 : .4) }
+    if (g.walk && (!a.walk || a.walk.n !== g.walk.n)) { const n = g.walk.path.length, t = n * .33; Snd.play('hop', n); if (g.walk.ate.length) Snd.play('allin', 0, t), Snd.play(g.walk.ate.some(x => x[0] === v.me) ? 'lose' : 'join', 0, t + .2); else if (g.walk.path[n - 1] === 99) Snd.play('join', 0, t) }
+    if (mineNow(g) && !(mineNow(a) && a.st === g.st)) Snd.play('turn'); return;
+  }
+  if (g.type === 'bomb') {
+    if (g.ph !== a.ph) return Snd.play(g.ph === 'boom' ? 'bomb' : 'start');
+    if (g.passes !== a.passes) { Snd.play('flip'); if (g.turn === v.me) Snd.play('turn', 0, .1) } return;
+  }
+  if (g.type === 'wheel') {
+    if (g.st === a.st) return; if (g.st === 'mission') return Snd.play('reveal');
+    if (g.st === 'show') return Snd.play(E.WHEEL[g.res] === 'jack' && g.d > 0 ? 'win' : g.d > 0 ? 'chip' : g.d < 0 ? 'fold' : E.WHEEL[g.res] === 'again' ? 'join' : 'next', g.d > 0 ? 9 : 0);
+    if (g.st === 'ready' && g.turn === v.me) Snd.play('turn'); return;
+  }
   if (g.ph !== a.ph) return Snd.play(g.ph === 'run' ? 'horn' : g.ph === 'guess' ? 'reveal' : 'start');
   if (g.type === 'liar' && g.at !== a.at) return Snd.play(g.seats[g.at % g.seats.length] === v.me ? 'turn' : 'next');
   const cnt = x => (x.sent || x.voted || []).length; if (cnt(g) > cnt(a)) Snd.play('pop');
 }
-let lastTick = 0, hoofAt = 0;
+let lastTick = 0, hoofAt = 0, tockAt = 0;
 setInterval(() => {
-  const g = V && V.G; if (!g || !g.left) return;
+  const g = V && V.G; if (g && g.type === 'bomb' && g.ph === 'bomb' && Date.now() - tockAt > [820, 520, 310, 170][g.heat]) { tockAt = Date.now(); Snd.play('tock', g.heat) }
+  if (!g || !g.left || ['roll', 'walk', 'spin', 'show'].includes(g.st)) return;
   const left = g.left - (Date.now() - vAt), sec = Math.ceil(left / 1000);
   if (g.ph === 'run') { if (left > 1200 && left < 10300 && Date.now() - hoofAt > (g.type === 'ladder' ? 420 : 330)) { hoofAt = Date.now(); g.type === 'ladder' ? Snd.play('step', 1 - left / 9500) : Snd.play('hoof') } return }
   if (sec !== lastTick) { lastTick = sec; if (sec > 0 && sec <= 5 && g.ph !== 'redo') Snd.play('tick') }
@@ -361,7 +385,7 @@ const TKC = { 1: 0xd3222f, 2: 0xc98a12, 3: 0x2f7d4f, gift: 0xb3202c, bomb: 0x3a3
 function mount3() {
   const el = $('#stage'); if (!el || !G3.use()) return G3.off();
   if (!V || !V.G) return G3.mount(el, 'lobby', { id: 'lobby' }, {});
-  G3.mount(el, V.G.type, V.G, { me: V.me, players: V.players, peek, esc, src, deer: E.DEER, path: E.ladderPath, tk: Object.fromEntries(Object.entries(TK).map(([k, v]) => [k, [...v, TKC[k]]])), elapsed: ms => (ms - V.G.left + Date.now() - vAt) / 1000 });
+  G3.mount(el, V.G.type, V.G, { me: V.me, players: V.players, peek, esc, src, deer: E.DEER, yut: E.YUT, wheel: E.WHEEL, tick: () => Snd.play('peg'), path: E.ladderPath, tk: Object.fromEntries(Object.entries(TK).map(([k, v]) => [k, [...v, TKC[k]]])), elapsed: ms => (ms - V.G.left + Date.now() - vAt) / 1000 });
 }
 
 /* ---------- 꾸밈 ---------- */
@@ -382,12 +406,13 @@ function cheer(g) { // 이기면 화면 가득 축하
 }
 
 /* ---------- 화면 ---------- */
-let peek = false, gid = '', bid = 1, inRules = false, myTurn = false;
+let passN = '', passAt = 0, peek = false, gid = '', bid = 1, inRules = false, myTurn = false;
 function got(v) {
   const old = V; V = v; vAt = Date.now();
   const id = v.G ? v.G.id : ''; if (id !== gid) { gid = id; peek = false; bid = 1; scrollTo(0, 0) }
   sounds(old, v); if (old && old.G && v.G && old.G.id === v.G.id && v.G.ph === 'result' && old.G.ph !== 'result') cheer(v.G);
-  const t = !!(v.G && v.G.opts); if (t && !myTurn && navigator.vibrate) try { navigator.vibrate(120) } catch (e) {}
+  if (v.G && v.G.type === 'bomb' && passN !== v.G.id + v.G.passes + v.G.ph) { passN = v.G.id + v.G.passes + v.G.ph; passAt = Date.now() }
+  const t = !!(v.G && (v.G.opts || v.G.to || (v.G.turn === v.me && ['throw', 'ready'].includes(v.G.st)))); if (t && !myTurn && navigator.vibrate) try { navigator.vibrate(120) } catch (e) {}
   myTurn = t; draw();
 }
 const nm = i => esc(V.players[i].name) + (i === V.me ? ' (나)' : '');
@@ -395,11 +420,11 @@ const timer = () => V.G.left ? '<span class="timer" id="left"></span>' : '';
 const strip = () => `<div class="strip">${V.players.map((p, i) => `<div class="${i === V.me ? 'me' : ''} ${p.on ? '' : 'off'}">${G3.icons['a' + i % 6] ? `<img src="${G3.icons['a' + i % 6]}" alt="">` : '<i></i>'}<span>${esc(p.name)}${p.on ? '' : ' 끊김'}</span><b>${p.chips}</b></div>`).join('')}</div>`;
 const sign = n => `<span class="${n > 0 ? 'up' : n < 0 ? 'down' : 'mute'}">${n > 0 ? '+' : ''}${n}</span>`;
 const secret = (body, what) => `<button class="secret ${peek ? '' : 'shut'}" data-peek>${peek ? `<span>${body}</span><small>누르면 다시 가려요</small>` : `<big>눌러서 ${what} 보기</big><small>옆 사람에게 안 보이게 조심하세요</small>`}</button>`;
-const GAMES = [['liar', '🤥', '라이어 게임', '한 명만 제시어를 몰라요. 말 속에서 거짓말쟁이 찾기'], ['sutda', '🎴', '섯다', '화투 두 장의 족보와 배짱 싸움'], ['auction', '🎁', '눈치 경매', '대박일까 꽝일까, 산타 선물상자 몰래 입찰'], ['race', '🦌', '산타 경마', '1등 할 순록을 고르고 응원하기'], ['ladder', '🪜', '사다리 게임', '줄 하나 고르고 따라 내려가면 대박 또는 꼴찌'], ['draw', '🎟️', '100개 뽑기', '100장 중에 1등은 딱 한 장. 돌아가며 뽑기']];
+const GAMES = [['liar', '🤥', '라이어 게임', '한 명만 제시어를 몰라요. 말 속에서 거짓말쟁이 찾기'], ['sutda', '🎴', '섯다', '화투 두 장의 족보와 배짱 싸움'], ['auction', '🎁', '눈치 경매', '대박일까 꽝일까, 산타 선물상자 몰래 입찰'], ['race', '🦌', '산타 경마', '1등 할 순록을 고르고 응원하기'], ['ladder', '🪜', '사다리 게임', '줄 하나 고르고 따라 내려가면 대박 또는 꼴찌'], ['draw', '🎟️', '100개 뽑기', '100장 중에 1등은 딱 한 장. 돌아가며 뽑기'], ['yut', '🎲', '크리스마스 윷놀이', '잡고 업고 지름길로! 말 2개를 먼저 들여보내기'], ['bomb', '💣', '폭탄 선물 돌리기', '째깍째깍… 터지기 전에 옆 사람에게 넘기기'], ['wheel', '🎡', '산타 룰렛', '돌려라! 대박, 선물, 두근두근 미션']];
 
 function home(msg) {
   const h = load('host'), s = load('seat'), r = qs.get('r') || (s ? s.code : ''), fresh = h && Date.now() - h.at < 12 * 3600e3;
-  app.innerHTML = `${hero("min(96vw,430px)")}<div class="title"${G3.on && !G3.failed ? "" : " style='margin-top:20px'"}><h1>크리스마스<br>파티 게임</h1><p>여섯 가지 게임을 핸드폰으로 함께 즐겨요</p></div>
+  app.innerHTML = `${hero("min(96vw,430px)")}<div class="title"${G3.on && !G3.failed ? "" : " style='margin-top:20px'"}><h1>크리스마스<br>파티 게임</h1><p>아홉 가지 게임을 핸드폰으로 함께 즐겨요</p></div>
   ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
   <label for="name">내 이름</label><input id="name" maxlength="8" autocomplete="off" placeholder="예: 민수" value="${esc(s ? s.name : h && h.S.players[0] ? h.S.players[0].name : '')}">
   <label for="code">방 번호</label><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="방장이 알려 준 숫자 4개" value="${esc(r)}">
@@ -422,7 +447,7 @@ function home(msg) {
 function draw() {
   if (!V) return;
   const ranges = document.activeElement && document.activeElement.id === 'bid';
-  document.body.classList.toggle('play', !!V.G); app.innerHTML = V.G ? strip() + ({ liar: g => stage('min(62vw,270px)', '산타와 순록') + liar(g), auction, race, sutda, ladder, draw: pan })[V.G.type](V.G) + (V.G.ph === 'result' ? result(V.G) + (V.G.type === 'draw' ? '<h3>뽑기판 열어 보기</h3>' + board(V.G) : '') : V.me === 0 ? '<button class="line small" data-cancel style="margin-top:20px">이 판 취소하기</button>' : '') : lobby();
+  document.body.classList.toggle('play', !!V.G); app.innerHTML = V.G ? strip() + ({ liar: g => stage('min(62vw,270px)', '산타와 순록') + liar(g), auction, race, sutda, ladder, draw: pan, yut, bomb, wheel })[V.G.type](V.G) + (V.G.ph === 'result' ? result(V.G) + (V.G.type === 'draw' ? '<h3>뽑기판 열어 보기</h3>' + board(V.G) : '') : V.me === 0 ? '<button class="line small" data-cancel style="margin-top:20px">이 판 취소하기</button>' : '') : lobby();
   if ($('#qr') && window.QRCode) try { new QRCode($('#qr'), { text: link(), width: 160, height: 160 }) } catch (e) {}
   if ($('#bid')) { $('#bid').oninput = e => { bid = +e.target.value; $('#bidN').textContent = bid; $('#bidT').textContent = bidText() }; if (ranges) $('#bid').focus() }
   if ($('#rules')) $('#rules').ontoggle = e => inRules = e.target.open;
@@ -552,6 +577,43 @@ const rules = () => `<details id="rules" class="box" ${inRules ? 'open' : ''}><s
 <tr><td>구사</td><td>4+9. 가장 높은 패가 알리 이하면 다시 쳐요. 둘 다 열끗이면 9땡 이하까지. 아니면 3끗</td></tr></table>
 <table style="margin-top:12px"><tr><td>체크</td><td>칩을 안 내고 넘기기</td></tr><tr><td>콜</td><td>앞사람만큼 내기</td></tr><tr><td>삥</td><td>기본 ${E.ANTE}개 걸기</td></tr><tr><td>따당</td><td>앞사람의 두 배 걸기</td></tr><tr><td>하프</td><td>판돈의 절반을 더 걸기</td></tr><tr><td>다이</td><td>포기하기</td></tr></table><p class="mute" style="font-size:13px;margin:12px 0 0">화투 그림: <a href="https://commons.wikimedia.org/wiki/Category:SVG_Hwatu" style="color:inherit">Mliu92, 위키미디어 공용</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ko" style="color:inherit">CC BY-SA 4.0</a></p></details>`;
 
+const face = i => G3.icons['a' + i % 6] ? `<img src="${G3.icons['a' + i % 6]}" alt="">` : '';
+/* 윷놀이 */
+const remain = n => n === 99 ? 0 : E.yutPath({ n, tr: [] }, 40).length;
+function optText(g, o) {
+  const mine = g.pos[V.me], out = mine.filter(n => n >= 0 && n < 99), from = mine[o.p], who = o.home ? '새 말 내보내기' : o.n > 1 ? '업은 말 2개' : out.length > 1 && out[0] !== out[1] ? (remain(from) === Math.min(...out.map(remain)) ? '앞선 말' : '뒤쪽 말') : '내 말';
+  const end = o.eat.length ? `<em>${o.eat.map(i => esc(V.players[i].name)).join(', ')} 잡기!</em>` : o.done ? '<em>골인!</em>' : o.stack ? '<em>업기</em>' : [5, 10, 22].includes(o.to) ? '<em>지름길</em>' : ''; return `<span><b>${E.YUT[o.k]}</b> ${who}</span>${end}`;
+}
+function yutSvg(g) { // 3D가 꺼졌을 때
+  const X = n => G3.yutAt(n).map(q => 180 + q * 56), L = a => a.map(n => X(n).join(' ')).join('L'); let o = `<path d="M${L([0, 5, 10, 15])}ZM${L([5, 15])}M${L([10, 0])}" fill="none" stroke="#d9a04a" stroke-width="3"/>`;
+  for (let n = 0; n < 29; n++) { const [x, y] = X(n), b = [0, 5, 10, 15, 22].includes(n); o += `<circle cx="${x}" cy="${y}" r="${b ? 17 : 11}" fill="${b ? '#f4b82e' : '#fff3d9'}"/>` } o += `<text x="${X(0)[0]}" y="${X(0)[1] + 32}" font-size="15" fill="#fff3d9" text-anchor="middle">출발</text>`;
+  g.seats.forEach((i, z) => { const c = {}; g.pos[i].forEach(n => { if (n >= 0 && n < 99) c[n] = (c[n] || 0) + 1 }); for (const n in c) { const [x, y] = X(+n); o += `<circle cx="${x}" cy="${y}" r="14" fill="${COL[z]}" stroke="#26160f" stroke-width="3"/><text x="${x}" y="${y + 6}" font-size="17" text-anchor="middle" fill="#26160f">${c[n] > 1 ? c[n] : ''}</text>` } }); return `<div class="box"><svg viewBox="0 0 360 370" style="width:100%;display:block" role="img" aria-label="윷판">${o}</svg></div>`;
+}
+function yut(g) {
+  const end = g.ph === 'result', my = g.turn === V.me, roll = g.st === 'roll' && G3.use(), q = roll ? g.q.slice(0, -1) : g.q;
+  const top = end ? done(g) : `<div class="row" style="margin-bottom:8px"><div style="flex:none"><span class="mute">모은 칩</span><div class="pot">${g.pot}</div></div><div style="text-align:right"><h2 style="margin:0;${my ? 'color:var(--gold)' : ''}">${my ? '내 차례!' : nm(g.turn) + ' 차례'}</h2>${g.st === 'throw' || g.st === 'move' ? timer() : ''}</div></div>`;
+  const have = q.length ? `<div class="have"><span class="mute">나온 윷</span>${q.map(k => `<b class="${k < 0 ? 'bk' : k > 3 ? 'hi' : ''}">${E.YUT[k]}</b>`).join('')}</div>` : '';
+  const ctl = end ? '' : g.st === 'roll' ? `<p class="c jua big">${roll ? '던졌다! 두구두구…' : E.YUT[g.roll.k] + '!' + (g.roll.k > 3 ? ' 한 번 더!' : '')}</p>` : g.st === 'walk' ? `<p class="c jua big">${E.YUT[g.walk.k]}! ${g.walk.ate.length ? '잡으면 한 번 더!' : '말이 가는 중'}</p>` : !my ? `<p class="c mute">${nm(g.turn)} 님이 ${g.st === 'throw' ? '윷을 던질' : '말을 고를'} 차례예요</p>` : g.st === 'throw' ? `<button class="huge" data-throw>${g.q.length ? '한 번 더 던지기!' : '윷 던지기!'}</button>` : `<div class="stack mv">${g.opts.map(o => `<button class="alt" data-mv="${o.p},${o.q}">${optText(g, o)}</button>`).join('')}</div>`;
+  const goal = `<div class="goal">${g.seats.map((i, z) => { const d = g.pos[i].filter(n => n === 99).length; return `<div class="${g.turn === i && !end ? 'on' : ''}"><i style="background:${COL[z]}"></i>${esc(V.players[i].name)} <b>${'★'.repeat(d)}${'☆'.repeat(2 - d)}</b></div>` }).join('')}</div>`;
+  return top + (stage(end ? 'min(108vw,470px)' : `clamp(230px,100svh - 455px,500px)`, '윷판') || yutSvg(g)) + have + ctl + goal + (end ? '' : `<details id="rules" class="box" ${inRules ? 'open' : ''}><summary>윷놀이 규칙 보기</summary><table><tr><td>도·개·걸</td><td>1칸·2칸·3칸</td></tr><tr><td>윷·모</td><td>4칸·5칸 가고 한 번 더 던져요</td></tr><tr><td>빽도</td><td>한 칸 뒤로. 나간 말이 없으면 차례가 넘어가요</td></tr><tr><td>잡기</td><td>남의 말이 있는 칸에 서면 처음으로 돌려보내고 한 번 더</td></tr><tr><td>업기</td><td>내 말끼리 만나면 같이 다녀요</td></tr><tr><td>지름길</td><td>큰 칸에 딱 멈추면 다음에 안쪽 길로 가요</td></tr><tr><td>골인</td><td>출발 칸을 지나가면 골인. 말 2개가 먼저 들어오면 모은 칩을 다 가져가요</td></tr></table></details>`);
+}
+/* 폭탄 선물 */
+function bomb(g) {
+  const end = g.ph === 'result', my = g.turn === V.me, boom = g.ph === 'boom'; if (end) return done(g) + stage('min(98vw,400px)', '폭탄 선물') + `<div class="box"><h3>터진 횟수</h3><div class="list">${g.seats.map(i => `<div><span>${nm(i)}</span><b>${g.hit[i] || 0}번</b></div>`).join('')}</div></div>`;
+  const top = `<div class="row"><h2 style="${my && !boom ? 'color:#ff6a4a' : ''}">${boom ? `펑! ${nm(g.turn)}` : my ? '내가 들고 있어요!' : nm(g.turn) + ' 님이 들고 있어요'}</h2><span class="timer" style="flex:none">폭탄 ${boom ? g.booms : g.booms + 1}/${g.max}</span></div><p class="mute" style="margin:0 0 8px">${boom ? `모두에게 칩 ${g.pay}개씩 줬어요.` : my ? '터지기 전에 빨리 넘기세요!' : ['째깍… 째깍…', '점점 빨라져요!', '곧 터질 것 같아요!', '진짜 터진다!!'][g.heat]}</p>`;
+  return top + (stage(`clamp(210px,100svh - ${g.seats.length > 4 ? 480 : 430}px,480px)`, '폭탄 선물 돌리기') || `<div class="box c"><div style="font-size:90px;line-height:1.2">${boom ? '💥' : '🎁'}</div></div>`) + (boom ? `<div class="box c pen"><small>벌칙</small><big>${esc(g.pen)}</big></div>${my || V.me === 0 ? `<button data-go="${g.booms}">${g.booms >= g.max ? '벌칙 끝! 결과 보기' : '벌칙 끝! 다음 폭탄'}</button>` : '<p class="c mute">벌칙이 끝나면 다음 폭탄이 와요</p>'}` : g.to ? `<div class="pass">${g.to.map(i => `<button data-pass="${i}">${face(i)}<span>${esc(V.players[i].name)}</span></button>`).join('')}</div>` : `<p class="c mute">${g.mine ? '내 차례가 오면 넘길 사람 단추가 나와요' : '구경하고 있어요'}</p>`);
+}
+/* 산타 룰렛 */
+const WH = { jack: '대박! 모은 칩 전부', half: '모은 칩의 절반!', get: '선물 받기! 모두에게서 2개씩', pay: '나눠주기! 모두에게 1개씩', in: '칩 3개 내기', again: '한 번 더 돌리기!', x: '꽝! 아무 일 없음', mis: '미션' };
+function wheel(g) {
+  const end = g.ph === 'result', my = g.turn === V.me; if (end) return done(g) + stage('min(98vw,400px)', '산타 룰렛');
+  const n = V.players.length ? g.seats.filter(i => i !== g.turn && V.players[i].on).length : 0, k = E.WHEEL[g.res];
+  const top = `<div class="row" style="margin-bottom:8px"><div style="flex:none"><span class="mute">모은 칩</span><div class="pot">${g.pot}</div></div><div style="text-align:right"><h2 style="margin:0;${my ? 'color:var(--gold)' : ''}">${my ? '내 차례!' : nm(g.turn) + ' 차례'}</h2><span class="mute">남은 차례 ${g.rest}번</span></div></div>`;
+  const mis = g.mis ? `<div class="box c pen"><small>${my ? '내 미션' : nm(g.turn) + ' 님의 미션'}</small><big>${esc(g.mis)}</big></div>` : '';
+  const ctl = g.st === 'ready' ? my ? '<button class="huge" data-spin>룰렛 돌리기!</button>' : `<p class="c mute">${nm(g.turn)} 님이 돌릴 차례예요</p>` : g.st === 'spin' ? '<p class="c jua big">돌아간다… 어디에 멈출까?</p>' : g.st === 'show' ? `<p class="c jua big">${k === 'mis' ? g.ok ? '미션 성공!' : '미션 실패!' : WH[k]} ${g.d ? sign(g.d) : ''}</p>` : mis + (my ? `<p class="c mute">다 하면 다른 사람들이 판정해 줘요 (${g.voted.length}/${n}) · 성공 +3, 실패 -2</p>` : !g.mine ? '' : g.myVote == null ? '<div class="two"><button class="ok" data-judge="1">성공!</button><button class="line" data-judge="0">실패</button></div>' : `<p class="c mute">판정했어요 (${g.voted.length}/${n})</p>`);
+  return top + (stage('clamp(270px,100svh - 520px,500px)', '산타 룰렛') || `<div class="box c"><div style="font-size:80px;line-height:1.2">🎡</div></div>`) + ctl + `<details id="rules" class="box" ${inRules ? 'open' : ''}><summary>룰렛에 든 것 보기</summary><table><tr><td>대박</td><td>모은 칩을 전부</td></tr><tr><td>절반</td><td>모은 칩의 절반</td></tr><tr><td>선물받기</td><td>모두에게서 2개씩</td></tr><tr><td>나눠주기</td><td>모두에게 1개씩</td></tr><tr><td>칩내기</td><td>3개를 모은 칩에 내기</td></tr><tr><td>미션</td><td>성공하면 3개 받고, 실패하면 2개 내요. 다른 사람들이 판정해요</td></tr><tr><td>한번더</td><td>한 번 더 돌리기</td></tr></table><p class="mute" style="margin:8px 0 0">모두 5개씩 걸고 시작해서 한 사람이 두 번씩 돌려요. 남은 칩은 똑같이 나눠요.</p></details>`;
+}
+
 let ask = '', askAt = 0; // 확인 창 대신 4초 안에 두 번 누르기
 function sure(b, k, m) { if (ask === k && Date.now() - askAt < 4000) { ask = ''; return true } ask = k; askAt = Date.now(); b.textContent = m; return false }
 app.addEventListener('click', async e => {
@@ -570,6 +632,12 @@ app.addEventListener('click', async e => {
   if (d.pick) return act({ t: 'pick', v: +d.pick });
   if (d.lad) return act({ t: 'pick', v: +d.lad });
   if (d.draw) return act({ t: 'draw', v: +d.draw });
+  if ('throw' in d) { b.disabled = true; return act({ t: 'throw' }) }
+  if (d.mv) { const [p, q] = d.mv.split(',').map(Number); return act({ t: 'move', p, q }) }
+  if ('spin' in d) { b.disabled = true; return act({ t: 'spin' }) }
+  if (d.judge) return act({ t: 'judge', v: d.judge === '1' });
+  if (d.go) return act({ t: 'go', n: +d.go });
+  if (d.pass) { const k = passN; document.querySelectorAll('[data-pass]').forEach(x => x.disabled = true); b.classList.add('sel'); return setTimeout(() => { if (passN === k) act({ t: 'pass', v: +d.pass }) }, Math.max(0, 760 - (Date.now() - passAt))) } // 받자마자 되넘기지 못하게 잠깐 기다린다
   if (d.sutda) return act({ t: 'sutda', v: d.sutda });
   if ('share' in d) {
     const x = { title: '크리스마스 파티 게임', text: `파티 게임 방 번호 ${code}`, url: link() };

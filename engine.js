@@ -7,7 +7,7 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const ANTE = 2, LIAR = 5, HORSE = 10, MAX = 6;
 const BOX = [-4, -2, 0, 2, 4, 7, 12];
 const DEER = ['루돌프', '번개', '눈송이', '방울이'];
-const MIN = { liar: 3, auction: 2, race: 2, sutda: 2, ladder: 2, draw: 2 };
+const MIN = { liar: 3, auction: 2, race: 2, sutda: 2, ladder: 2, draw: 2, yut: 2, bomb: 2, wheel: 2 };
 const LADDER = { 2: [10, -10], 3: [10, 0, -10], 4: [15, 5, -5, -15], 5: [15, 5, 0, -5, -15], 6: [15, 10, 5, -5, -10, -15] }, ROWS = 12;
 // 뽑기판 100장: 1등 1, 2등 4, 3등 10, 선물 5, 폭탄 8, 나머지 꽝
 const TICKETS = [['1', 1], ['2', 4], ['3', 10], ['gift', 5], ['bomb', 8], ['x', 72]].flatMap(([k, n]) => Array(n).fill(k));
@@ -163,7 +163,84 @@ function drawAct(S, G, i, n, now) {
   return true;
 }
 
+/* ---------- 윷놀이 ---------- */
+// 칸 번호: 0 참먹이(출발·도착), 1~19 바깥길, 5·10 지름길 모서리, 22 가운데, 20·21·23·24 첫째 지름길, 25·26·27·28 둘째 지름길. -1 아직 안 나옴, 99 다 돈 말
+const YUT = { '-1': '빽도', 1: '도', 2: '개', 3: '걸', 4: '윷', 5: '모' }, YUT_BET = 10, YUT_N = 2;
+function yutNext(n, from, first) {
+  if (n === -1) return 1; if (n === 0) return 99;
+  if (first && n === 5) return 20; if (first && n === 10) return 25;
+  if (n === 22) return first || from === 26 ? 27 : 23;
+  return { 19: 0, 21: 22, 24: 15, 26: 22, 28: 0 }[n] ?? n + 1;
+}
+function yutPath(piece, k) { // 지나가는 칸들
+  if (k < 0) return piece.n === -1 || piece.n === 99 ? [] : [piece.tr.length ? piece.tr[piece.tr.length - 1] : piece.n === 1 ? 0 : 19];
+  const out = []; let n = piece.n, from = piece.tr[piece.tr.length - 1]; for (let j = 0; j < k && n !== 99; j++) { const x = yutNext(n, from, j === 0); from = n; n = x; out.push(n) } return out;
+}
+function yutOpts(G, i) { // 지금 둘 수 있는 수
+  const out = [], mine = G.pos[i]; G.q.forEach((k, q) => {
+    if (G.q.indexOf(k) !== q) return; const seen = {};
+    mine.forEach((p, x) => {
+      if (p.n === 99 || seen[p.n]) return; const path = yutPath(p, k); if (!path.length) return; seen[p.n] = 1; const to = path[path.length - 1];
+      out.push({ p: x, q, k, to, n: p.n === -1 ? 1 : mine.filter(y => y.n === p.n).length, home: p.n === -1, done: to === 99, stack: to !== 99 && mine.some((y, z) => y.n === to && z !== x), eat: to === 99 ? [] : G.seats.filter(j => j !== i && G.pos[j].some(y => y.n === to)) });
+    });
+  }); return out;
+}
+const yutWait = (S, G, ms) => S.players[G.turn].on ? ms : 1200;
+function yutGo(S, G, now) { // 다음에 할 일
+  if (G.pos[G.turn].every(p => p.n === 99)) { const p = S.players[G.turn], got = G.pot; p.chips += got; G.pot = 0; G.win = G.turn; return finish(S, `${p.name} 승리!`, `말 ${YUT_N}개가 모두 들어와서 칩 ${got}개를 가져갔어요.`) }
+  if (G.more > 0) { G.st = 'throw'; G.until = now + yutWait(S, G, 20000); return }
+  if (G.q.length && yutOpts(G, G.turn).length) { G.st = 'move'; G.until = now + yutWait(S, G, 30000); return }
+  G.q = []; G.turn = G.seats[(G.seats.indexOf(G.turn) + 1) % G.seats.length]; G.more = 1; G.st = 'throw'; G.until = now + yutWait(S, G, 20000);
+}
+function yutThrow(S, G, now) {
+  const s = Array.from({ length: 4 }, () => E.rnd() < .53), f = s.filter(Boolean).length, k = f === 0 ? 5 : f === 1 && s[0] ? -1 : f; // 배가 위로 온 개수. 첫 가락에 빽도 표시
+  G.more--; if (k > 3) G.more++; G.q.push(k); G.roll = { n: (G.roll ? G.roll.n : 0) + 1, s, k, i: G.turn }; G.st = 'roll'; G.until = now + 2300;
+}
+function yutMove(S, G, o, now) {
+  const i = G.turn, me = G.pos[i], p = me[o.p], path = yutPath(p, o.k), from = p.n, ps = from === -1 ? [o.p] : me.map((y, z) => z).filter(z => me[z].n === from);
+  const tr = o.k < 0 ? p.tr.slice(0, -1) : [...p.tr, ...(from === -1 ? [] : [from]), ...path.slice(0, -1)]; for (const z of ps) me[z] = { n: o.to, tr: [...tr] };
+  const ate = []; if (o.to !== 99) for (const j of G.seats) if (j !== i) G.pos[j].forEach((y, z) => { if (y.n === o.to) { ate.push([j, z]); G.pos[j][z] = { n: -1, tr: [] } } });
+  if (ate.length) G.more++; G.q.splice(o.q, 1); G.walk = { n: (G.walk ? G.walk.n : 0) + 1, i, ps, from, path, ate, k: o.k }; G.st = 'walk'; G.until = now + path.length * 330 + (ate.length ? 1300 : 700);
+}
+function yutBest(G, i) { const v = o => o.eat.length * 50 + (o.done ? 40 : 0) + (o.stack ? 8 : 0) + ([5, 10, 22].includes(o.to) ? 14 : 0) + Math.abs(o.k) + (o.home ? 1 : 3) - (o.k < 0 ? 4 : 0); return yutOpts(G, i).sort((a, b) => v(b) - v(a))[0] }
+
+/* ---------- 폭탄 선물 돌리기 ---------- */
+const BOOMS = 3, BOOM_PAY = 3, HOLD = 700;
+const PENALTY = ['징글벨 한 소절 부르기', '산타처럼 "호호호!" 크게 웃기', '루돌프 흉내 내기', '오른쪽 사람 칭찬 세 가지 하기', '10초 동안 신나게 춤추기', '가장 웃긴 표정으로 사진 찍기', '모두와 하이파이브 하기', '올해 가장 고마웠던 일 말하기', '강아지 흉내로 인사하기', '다음 판까지 존댓말 쓰기', '한 발로 서서 새해 소원 말하기', '왼쪽 사람 어깨 주물러 주기', '좋아하는 노래 콧노래로 맞히게 하기', '눈사람처럼 10초 동안 멈춰 있기'];
+function bombLight(S, G, now) { const d = 13000 + rint(17000); Object.assign(G, { ph: 'bomb', got: now, from: -1, heat: 0, at: [now + d * (.38 + E.rnd() * .1), now + d * (.66 + E.rnd() * .1), now + d * (.86 + E.rnd() * .06), now + d] }); bombNext(S, G) }
+function bombNext(S, G) { G.until = S.players[G.turn].on ? G.at[G.heat] : Math.min(G.at[G.heat], G.got + 1800) }
+const bombTo = (G, i) => G.seats.filter(j => j !== i && (G.seats.length < 3 || j !== G.from));
+function bombPass(S, G, to, now) { G.from = G.turn; G.turn = to; G.got = now; G.passes++; bombNext(S, G) }
+function bombTick(S, G, now) {
+  if (G.ph === 'boom') return G.booms >= BOOMS ? bombEnd(S, G) : bombLight(S, G, now);
+  if (now < G.at[G.heat]) { const t = bombTo(G, G.turn); return bombPass(S, G, t[rint(t.length)], now) }
+  if (G.heat < 3) { G.heat++; return bombNext(S, G) }
+  payEach(S, G.turn, G.seats.filter(j => j !== G.turn), BOOM_PAY); G.booms++; G.hit[G.turn] = (G.hit[G.turn] || 0) + 1; G.pen = G.pens[G.booms - 1]; G.ph = 'boom'; G.until = now + (S.solo ? 9000 : 60000);
+}
+function bombEnd(S, G) { const m = Math.max(...Object.values(G.hit)), w = Object.keys(G.hit).filter(k => G.hit[k] === m).map(k => S.players[k].name); finish(S, m > 1 ? `${w[0]} 오늘의 폭탄왕!` : '폭탄 끝!', `선물이 ${G.passes}번 오갔고 ${BOOMS}번 터졌어요.`) }
+
+/* ---------- 산타 룰렛 ---------- */
+const WHEEL = ['jack', 'pay', 'mis', 'get', 'in', 'mis', 'half', 'again', 'pay', 'mis', 'get', 'x'], TURNS = 2;
+const MISSION = ['오른쪽 사람을 10초 동안 칭찬하기', '캐럴 한 소절 부르기', '산타 목소리로 자기소개하기', '눈 감고 한 발로 10초 버티기', '모두를 웃겨 보기 (15초)', '올해 최고의 순간 말하기', '옆 사람과 하트 만들기', '크리스마스 낱말 5개를 10초 안에 말하기', '루돌프 춤 추기', '가족에게 사랑한다고 말하기', '모두와 단체 사진 찍기', '새해 다짐 한 가지 외치기', '물건 하나를 10초 동안 팔아 보기', '아무 동물 흉내 내서 맞히게 하기', '끝말잇기로 왼쪽 사람 이기기', '가장 예쁜 표정 짓기'];
+function wheelTurn(S, G, now) {
+  if (G.left0 <= 0) { const n = G.seats.length, all = G.pot; G.seats.forEach((i, k) => S.players[i].chips += Math.floor(all / n) + (k < all % n ? 1 : 0)); G.pot = 0; const d = i => S.players[i].chips - G.before[i], w = [...G.seats].sort((a, b) => d(b) - d(a))[0]; return finish(S, d(w) > 0 ? `${S.players[w].name} 오늘의 행운왕!` : '룰렛 끝!', all ? `남은 칩 ${all}개는 똑같이 나눴어요.` : '모은 칩이 모두 나갔어요.') }
+  G.st = 'ready'; G.until = now + (S.players[G.turn].on ? 20000 : 1200);
+}
+function wheelSpin(S, G, now) { G.res = rint(12); G.spins++; G.off = E.rnd() * .7 - .35; G.st = 'spin'; G.until = now + 5600 }
+const wheelNext = (S, G, now) => { if (!G.keep) { G.left0--; G.turn = G.seats[(G.seats.indexOf(G.turn) + 1) % G.seats.length] } G.keep = false; wheelTurn(S, G, now) };
+function wheelPay(S, G) {
+  const i = G.turn, p = S.players[i], o = G.seats.filter(j => j !== i), k = WHEEL[G.res], a = p.chips; const take = x => { x = Math.min(x, G.pot); p.chips += x; G.pot -= x }, pay = x => { x = Math.min(x, p.chips); p.chips -= x; G.pot += x };
+  if (k === 'jack') take(G.pot); else if (k === 'half') take(Math.ceil(G.pot / 2)); else if (k === 'get') takeEach(S, i, o, 2); else if (k === 'pay') payEach(S, i, o, 1); else if (k === 'in') pay(3); else if (k === 'again') G.keep = true; else if (k === 'ok') take(3); else if (k === 'no') pay(2);
+  return p.chips - a;
+}
+function wheelStop(S, G, now) {
+  if (WHEEL[G.res] === 'mis') { G.st = 'mission'; G.mis = G.miss[G.mi++ % G.miss.length]; G.votes = {}; G.until = now + 60000; return }
+  G.d = wheelPay(S, G); G.st = 'show'; G.until = now + 3200;
+}
+function wheelJudge(S, G, now) { const v = Object.values(G.votes), ok = v.filter(Boolean).length * 2 >= v.length, p = S.players[G.turn], a = p.chips; const x = Math.min(ok ? 3 : 2, ok ? G.pot : p.chips); p.chips += ok ? x : -x; G.pot += ok ? -x : x; G.ok = ok; G.d = p.chips - a; G.st = 'show'; G.until = now + 3200 }
+
 /* ---------- 공통 ---------- */
+const ante = (S, G, n) => { G.pot = 0; for (const i of G.seats) { const x = Math.min(n, S.players[i].chips); S.players[i].chips -= x; G.pot += x } };
 E.create = (start = 100, won = 50) => ({ players: [], start, won, round: 0, seon: 0, used: [], G: null });
 E.join = (S, id, name) => {
   let i = S.players.findIndex(p => p.id === id);
@@ -209,6 +286,12 @@ E.start = (S, type, now) => {
     Object.assign(G, { ph: 'draw', seats: shuffle(seats), box: shuffle(TICKETS), open: {}, pot: 0, count: 0 });
     for (const i of seats) { const x = Math.min(5, S.players[i].chips); S.players[i].chips -= x; G.pot += x } // 시작할 때 5개씩
     drawTurn(S, G, G.seats[0], now);
+  } else if (type === 'yut') {
+    G.seats = shuffle(seats); ante(S, G, YUT_BET); Object.assign(G, { ph: 'yut', st: 'throw', turn: G.seats[0], more: 1, q: [], pos: Object.fromEntries(seats.map(i => [i, Array.from({ length: YUT_N }, () => ({ n: -1, tr: [] }))])) }); G.until = now + yutWait(S, G, 20000);
+  } else if (type === 'bomb') {
+    Object.assign(G, { turn: seats[rint(seats.length)], booms: 0, passes: 0, hit: {}, pens: shuffle(PENALTY).slice(0, BOOMS) }); bombLight(S, G, now);
+  } else if (type === 'wheel') {
+    G.seats = shuffle(seats); ante(S, G, 5); Object.assign(G, { ph: 'wheel', turn: G.seats[0], left0: seats.length * TURNS, spins: 0, res: 0, off: 0, miss: shuffle(MISSION), mi: 0, votes: {} }); wheelTurn(S, G, now);
   } else {
     if (!seats.includes(S.seon)) S.seon = seats[0];
     Object.assign(G, { seon: S.seon, deck: shuffle(DECK), cards: {}, live: {}, put: {}, bet: {}, acted: {}, say: {} });
@@ -289,13 +372,26 @@ E.act = (S, i, a, now) => {
     G.pick[i] = a.v; if (Object.keys(G.pick).length === G.seats.length) startLadder(S, G, now); return true;
   }
   if (G.type === 'draw' && a.t === 'draw' && G.ph === 'draw') return drawAct(S, G, i, a.v, now);
+  if (G.type === 'yut' && G.ph === 'yut' && G.turn === i) {
+    if (a.t === 'throw' && G.st === 'throw') { yutThrow(S, G, now); return true }
+    if (a.t === 'move' && G.st === 'move') { const o = yutOpts(G, i).find(o => o.p === a.p && o.q === a.q); if (!o) return false; yutMove(S, G, o, now); return true }
+  }
+  if (G.type === 'bomb' && a.t === 'go' && G.ph === 'boom' && a.n === G.booms && (i === 0 || i === G.turn)) { bombTick(S, G, now); return true }
+  if (G.type === 'bomb' && a.t === 'pass' && G.ph === 'bomb' && G.turn === i && now - G.got >= HOLD && bombTo(G, i).includes(a.v)) { if (now >= G.at[G.heat]) return false; bombPass(S, G, a.v, now); return true }
+  if (G.type === 'wheel' && G.ph === 'wheel') {
+    if (a.t === 'spin' && G.st === 'ready' && G.turn === i) { wheelSpin(S, G, now); return true }
+    if (a.t === 'judge' && G.st === 'mission' && G.turn !== i && G.votes[i] == null && typeof a.v === 'boolean') { G.votes[i] = a.v; if (G.seats.every(j => j === G.turn || G.votes[j] != null || !S.players[j].on)) wheelJudge(S, G, now); return true }
+  }
   if (G.type === 'sutda' && a.t === 'sutda') return sutdaAct(S, G, i, a.v, now);
   return false;
 };
 E.maxBid = (S, i) => Math.min(15, Math.floor(S.players[i].chips / (S.G.seats.length - 1)));
 E.tick = (S, now) => {
   const G = S.G; if (!G || !G.until || now < G.until) return false;
-  if (G.ph === 'vote') endVote(S, G, now);
+  if (G.type === 'bomb') bombTick(S, G, now);
+  else if (G.type === 'yut') G.st === 'throw' ? yutThrow(S, G, now) : G.st === 'move' ? yutMove(S, G, yutBest(G, G.turn), now) : yutGo(S, G, now);
+  else if (G.type === 'wheel') G.st === 'ready' ? wheelSpin(S, G, now) : G.st === 'spin' ? wheelStop(S, G, now) : G.st === 'mission' ? wheelJudge(S, G, now) : wheelNext(S, G, now);
+  else if (G.ph === 'vote') endVote(S, G, now);
   else if (G.ph === 'guess') endGuess(S, G, null);
   else if (G.ph === 'bid') endBid(S, G);
   else if (G.ph === 'pick') (G.type === 'ladder' ? startLadder : startRace)(S, G, now);
@@ -339,6 +435,12 @@ E.view = (S, me, now) => {
   } else if (G.type === 'draw') {
     Object.assign(g, { open: G.open, pot: G.pot, count: G.count, last: G.last, turn: G.turn });
     if (done) g.box = G.box;
+  } else if (G.type === 'yut') {
+    Object.assign(g, { st: G.st, turn: G.turn, pot: G.pot, q: G.q, more: G.more, roll: G.roll, walk: G.walk, win: G.win, pos: Object.fromEntries(G.seats.map(i => [i, G.pos[i].map(p => p.n)])), opts: G.st === 'move' && G.turn === me && !done ? yutOpts(G, me) : null });
+  } else if (G.type === 'bomb') { // 언제 터질지는 아무에게도 알리지 않는다
+    delete g.left; Object.assign(g, { turn: G.turn, from: G.from, heat: G.heat, booms: G.booms, max: BOOMS, passes: G.passes, hit: G.hit, pay: BOOM_PAY, pen: G.ph === 'boom' ? G.pen : null, to: G.ph === 'bomb' && G.turn === me ? bombTo(G, me) : null, ready: now - G.got >= HOLD });
+  } else if (G.type === 'wheel') {
+    Object.assign(g, { st: G.st, turn: G.turn, pot: G.pot, spins: G.spins, res: G.res, off: G.off, d: G.d, ok: G.ok, mis: G.st === 'mission' || (G.st === 'show' && WHEEL[G.res] === 'mis') ? G.mis : null, voted: Object.keys(G.votes).map(Number), myVote: G.votes[me], rest: G.left0 });
   } else {
     const open = G.ph === 'redo' || (done && G.show);
     Object.assign(g, { pot: done ? G.total : pot(G), street: G.street, turn: G.turn, live: G.live, put: G.put, say: G.say, seon: G.seon, win: G.win, opts: sutdaOpts(S, G, me), cards: {}, names: {} });
@@ -360,6 +462,9 @@ E.bot = (S, i, now) => {
   if (g.type === 'race' && g.ph === 'pick' && g.myPick == null) { let r = rint(100); return { t: 'pick', v: g.odds.findIndex(o => (r -= o * .5 + 12.5) < 0) } }
   if (g.type === 'ladder' && g.ph === 'pick' && g.pick[i] == null) { const f = g.seats.map((_, c) => c).filter(c => !Object.values(g.pick).includes(c)); return { t: 'pick', v: f[rint(f.length)] } }
   if (g.ph === 'draw' && g.turn === i) { const f = Array.from({ length: 100 }, (_, k) => k + 1).filter(n => !g.open[n]); return { t: 'draw', v: f[rint(f.length)] } }
+  if (g.type === 'yut' && g.ph === 'yut' && g.turn === i) { if (g.st === 'throw') return { t: 'throw' }; if (g.st === 'move') { const o = yutBest(S.G, i); return { t: 'move', p: o.p, q: o.q } } }
+  if (g.type === 'bomb' && g.to && g.ready) return { t: 'pass', v: g.to[rint(g.to.length)] };
+  if (g.type === 'wheel' && g.ph === 'wheel') { if (g.st === 'ready' && g.turn === i) return { t: 'spin' }; if (g.st === 'mission' && g.turn !== i && g.myVote == null) return { t: 'judge', v: E.rnd() < .8 } }
   if (g.type === 'sutda' && g.opts) {
     const o = g.opts, c = g.cards[i], p = E.rnd();
     let q = c.length < 2 ? (c[0].k === '광' ? .6 : .42) : (h => h.sp ? .45 : h.r >= 21 ? .95 : h.r >= 10 ? .72 : h.r >= 7 ? .5 : h.r >= 4 ? .3 : .15)(hand(...c));
@@ -371,6 +476,6 @@ E.bot = (S, i, now) => {
   }
   return null;
 };
-Object.assign(E, { hand, winners, isRedo, DECK, DEER, BOX, ANTE, LIAR, HORSE });
+Object.assign(E, { hand, winners, isRedo, DECK, DEER, BOX, ANTE, LIAR, HORSE, YUT, YUT_BET, WHEEL, yutPath });
 if (typeof module !== 'undefined') module.exports = E; else root.E = E;
 })(this);

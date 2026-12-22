@@ -18,13 +18,18 @@ assert.equal(win(am, g13), '0'); assert.equal(win(am, g18), '0'); assert.equal(w
 assert.equal(win(gabo, H(1, '띠', 8, '열')), '0,1');
 assert(redo(gs, ali)); assert(!redo(gs, d1)); assert(redo(mg, d9)); assert(!redo(mg, jang)); assert(!redo(ali, d1));
 
+// 윷놀이 길: 모서리에 서면 지름길, 지나치면 바깥길
+const P = (n, k, tr = []) => E.yutPath({ n, tr }, k).join();
+assert.equal(P(-1, 5), '1,2,3,4,5'); assert.equal(P(5, 3), '20,21,22'); assert.equal(P(4, 2), '5,6'); assert.equal(P(10, 3), '25,26,22'); assert.equal(P(9, 2), '10,11'); assert.equal(P(22, 3), '27,28,0');
+assert.equal(P(21, 5), '22,23,24,15,16'); assert.equal(P(26, 4), '22,27,28,0'); assert.equal(P(19, 1), '0'); assert.equal(P(19, 3), '0,99'); assert.equal(P(0, 1), '99'); assert.equal(P(1, -1), '0'); assert.equal(P(15, -1, [21, 22, 23, 24]), '24'); assert.equal(P(-1, -1), '');
+
 let seed = +process.argv[2] || 7; E.rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 };
-const ri = n => Math.floor(E.rnd() * n), stat = { liar: 0, auction: 0, race: 0, sutda: 0, ladder: 0, draw: 0, redo: 0, allin: 0, bust: 0, show: 0 };
+const ri = n => Math.floor(E.rnd() * n), stat = { liar: 0, auction: 0, race: 0, sutda: 0, ladder: 0, draw: 0, yut: 0, bomb: 0, wheel: 0, eat: 0, redo: 0, allin: 0, bust: 0, show: 0 };
 for (let t = 0; t < 400; t++) {
   const n = 2 + ri(5), S = E.create(); let now = 1;
   for (let i = 0; i < n; i++) assert.equal(E.join(S, 'id' + i, 'p' + i), i);
   for (let k = 0; k < 25; k++) {
-    const type = ['liar', 'auction', 'race', 'sutda', 'sutda', 'ladder', 'draw'][ri(7)];
+    const type = ['liar', 'auction', 'race', 'sutda', 'sutda', 'ladder', 'draw', 'yut', 'bomb', 'wheel'][ri(10)];
     if (!E.act(S, 0, { t: 'start', g: type }, now)) continue;
     stat[type]++;
     for (let step = 0; S.G.ph !== 'result'; step++) {
@@ -41,12 +46,18 @@ for (let t = 0; t < 400; t++) {
       }
       if (type === 'draw') for (let i = 0; i < n; i++) { const g = E.view(S, i, now).G; assert(!g.box && Object.keys(g.open).length === G.count); assert.equal(S.players.reduce((s, p) => s + p.chips, 0) + G.pot, n * 100) }
       if (type === 'ladder' && G.ph === 'pick') assert(!E.view(S, 0, now).G.rungs);
-      const r = ri(20), i = ['sutda', 'draw'].includes(type) && G.turn >= 0 ? G.turn : ri(n);
-      if (r === 0 || ['run', 'redo'].includes(G.ph)) { now = G.until ? G.until + 1 : now; E.tick(S, now) }
+      if (['yut', 'wheel'].includes(type)) assert.equal(S.players.reduce((s, p) => s + p.chips, 0) + G.pot, n * 100, type + ' 모은 칩');
+      if (type === 'bomb') for (let i = 0; i < n; i++) { const g = E.view(S, i, now).G; assert(g.left === undefined && g.at === undefined && g.until === undefined && g.pens === undefined) }
+      if (type === 'yut') { for (const j of G.seats) for (const q of G.seats) if (j !== q) for (const a of G.pos[j]) if (a.n >= 0 && a.n < 99) assert(!G.pos[q].some(b => b.n === a.n), '다른 사람 말이 한 칸에') ; if (G.walk && G.walk.ate.length && G.st === 'walk') stat.eat++ }
+      const r = ri(20), i = ['sutda', 'draw', 'yut', 'bomb'].includes(type) || (type === 'wheel' && G.st !== 'mission') && G.turn >= 0 ? G.turn : ri(n);
+      if (r === 0 || ['run', 'redo', 'boom'].includes(G.ph) || ['roll', 'walk', 'spin', 'show'].includes(G.st)) { now = G.until ? G.until + 1 : now; E.tick(S, now) }
       else if (type === 'liar') E.act(S, i, G.ph === 'talk' ? { t: 'next', at: G.at } : G.ph === 'vote' ? { t: 'vote', v: ri(n) } : { t: 'guess', v: G.choices[ri(8)] }, now);
       else if (type === 'auction') E.act(S, i, { t: 'bid', v: ri(16) }, now);
       else if (type === 'ladder') E.act(S, i, { t: 'pick', v: ri(n) }, now);
       else if (type === 'draw') { E.act(S, i, { t: 'draw', v: 1 + ri(100) }, now); assert(!E.act(S, (G.turn + 1) % n === G.turn ? 99 : (G.turn + 1) % n, { t: 'draw', v: 1 }, now) || S.G.ph === 'result') }
+      else if (type === 'yut') { assert(!E.act(S, (G.seats.find(j => j !== G.turn)), { t: 'throw' }, now)); const o = (E.view(S, i, now).G.opts || [])[0]; E.act(S, i, G.st === 'throw' ? { t: 'throw' } : ri(4) ? { t: 'move', p: o.p, q: o.q } : { t: 'move', p: ri(3), q: ri(4) }, now) }
+      else if (type === 'bomb') { now += 300 + ri(1500); if (now >= G.until) E.tick(S, now); else E.act(S, i, { t: 'pass', v: ri(n) }, now) }
+      else if (type === 'wheel') E.act(S, i, G.st === 'ready' ? { t: 'spin' } : { t: 'judge', v: ri(2) === 1 }, now);
       else if (type === 'race') E.act(S, i, { t: 'pick', v: ri(4) }, now);
       else E.act(S, i, { t: 'sutda', v: ['call', 'call', 'die', 'bbing', 'ddadang', 'half', 'half'][ri(7)] }, now);
       if (type === 'sutda' && Object.values(G.say).includes('올인')) stat.allin++;
@@ -63,19 +74,19 @@ for (let t = 0; t < 400; t++) {
   if (S.players.some(p => p.chips === 0)) stat.bust++;
 }
 // 연습 상대끼리 끝까지: 규칙에 어긋난 수를 두거나 멈추지 않는지
-const wins = {};
+const wins = {}, steps = []; let yms = 0;
 for (let t = 0; t < 400; t++) {
   const S = E.create(); S.solo = true; for (let i = 0; i < 4; i++) E.join(S, 'b' + i, 'b' + i);
-  for (const type of ['auction', 'race', 'ladder', 'draw', 'sutda', 'sutda', 'sutda']) {
+  for (const type of ['auction', 'race', 'ladder', 'draw', 'yut', 'bomb', 'wheel', 'sutda', 'sutda', 'sutda']) {
     let now = 1; if (!E.start(S, type, now)) continue;
     for (let k = 0; S.G.ph !== 'result'; k++) {
-      assert(k < 600, '연습 상대 멈춤 ' + type); let did = false;
+      assert(k < 1500, '연습 상대 멈춤 ' + type); let did = false; if (type === 'yut') steps.push(0); if (type === 'bomb') { now += 900; if (now >= S.G.until) { E.tick(S, now); continue } }
       for (let i = 0; i < 4 && S.G.ph !== 'result'; i++) { const a = E.bot(S, i, now); if (a) { assert(E.act(S, i, a, now), '연습 상대가 못 두는 수 ' + JSON.stringify(a)); did = true } }
-      if (!did && S.G.ph !== 'result') { assert(['run', 'redo'].includes(S.G.ph)); now = S.G.until + 1; E.tick(S, now) }
+      if (!did && S.G.ph !== 'result') { assert(['run', 'redo', 'boom', 'bomb'].includes(S.G.ph) || ['roll', 'walk', 'spin', 'show'].includes(S.G.st), type + S.G.st); if (type === 'yut') yms += S.G.until - now; now = S.G.until + 1; E.tick(S, now) }
     }
     if (type === 'sutda') { const k = S.G.show ? '패 까기' : '모두 다이'; wins[k] = (wins[k] || 0) + 1 }
     assert.equal(S.players.reduce((a, p) => a + p.chips, 0), 400);
   }
   assert(!E.start(S, 'liar', 1));
 }
-console.log('모두 통과', stat, wins);
+console.log('모두 통과', stat, wins, '윷놀이 한 판 평균 ' + (yms / 400 / 60000).toFixed(1) + '분 + 고르는 시간');
