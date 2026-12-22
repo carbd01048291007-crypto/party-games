@@ -19,16 +19,16 @@ assert.equal(win(gabo, H(1, '띠', 8, '열')), '0,1');
 assert(redo(gs, ali)); assert(!redo(gs, d1)); assert(redo(mg, d9)); assert(!redo(mg, jang)); assert(!redo(ali, d1));
 
 let seed = +process.argv[2] || 7; E.rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 };
-const ri = n => Math.floor(E.rnd() * n), stat = { liar: 0, auction: 0, race: 0, sutda: 0, redo: 0, allin: 0, bust: 0, show: 0 };
+const ri = n => Math.floor(E.rnd() * n), stat = { liar: 0, auction: 0, race: 0, sutda: 0, ladder: 0, draw: 0, redo: 0, allin: 0, bust: 0, show: 0 };
 for (let t = 0; t < 400; t++) {
   const n = 2 + ri(5), S = E.create(); let now = 1;
   for (let i = 0; i < n; i++) assert.equal(E.join(S, 'id' + i, 'p' + i), i);
   for (let k = 0; k < 25; k++) {
-    const type = ['liar', 'auction', 'race', 'sutda', 'sutda'][ri(5)];
+    const type = ['liar', 'auction', 'race', 'sutda', 'sutda', 'ladder', 'draw'][ri(7)];
     if (!E.act(S, 0, { t: 'start', g: type }, now)) continue;
     stat[type]++;
     for (let step = 0; S.G.ph !== 'result'; step++) {
-      assert(step < 800, '끝나지 않음 ' + type);
+      assert(step < 3000, '끝나지 않음 ' + type);
       const G = S.G;
       if (G.ph === 'redo') stat.redo++;
       for (let i = 0; i < n; i++) { // 다른 사람 비밀이 새지 않는지
@@ -39,10 +39,14 @@ for (let t = 0; t < 400; t++) {
         if (type === 'race' && G.ph === 'pick') assert(g.pick === undefined);
         if (type === 'sutda' && G.ph === 'bet') for (const j of G.seats) if (j !== i) assert(g.cards[j].every(x => x === 0) && !g.names[j]);
       }
-      const r = ri(20), i = type === 'sutda' && G.turn >= 0 ? G.turn : ri(n);
+      if (type === 'draw') for (let i = 0; i < n; i++) { const g = E.view(S, i, now).G; assert(!g.box && Object.keys(g.open).length === G.count); assert.equal(S.players.reduce((s, p) => s + p.chips, 0) + G.pot, n * 100) }
+      if (type === 'ladder' && G.ph === 'pick') assert(!E.view(S, 0, now).G.rungs);
+      const r = ri(20), i = ['sutda', 'draw'].includes(type) && G.turn >= 0 ? G.turn : ri(n);
       if (r === 0 || ['run', 'redo'].includes(G.ph)) { now = G.until ? G.until + 1 : now; E.tick(S, now) }
       else if (type === 'liar') E.act(S, i, G.ph === 'talk' ? { t: 'next', at: G.at } : G.ph === 'vote' ? { t: 'vote', v: ri(n) } : { t: 'guess', v: G.choices[ri(8)] }, now);
       else if (type === 'auction') E.act(S, i, { t: 'bid', v: ri(16) }, now);
+      else if (type === 'ladder') E.act(S, i, { t: 'pick', v: ri(n) }, now);
+      else if (type === 'draw') { E.act(S, i, { t: 'draw', v: 1 + ri(100) }, now); assert(!E.act(S, (G.turn + 1) % n === G.turn ? 99 : (G.turn + 1) % n, { t: 'draw', v: 1 }, now) || S.G.ph === 'result') }
       else if (type === 'race') E.act(S, i, { t: 'pick', v: ri(4) }, now);
       else E.act(S, i, { t: 'sutda', v: ['call', 'call', 'die', 'bbing', 'ddadang', 'half', 'half'][ri(7)] }, now);
       if (type === 'sutda' && Object.values(G.say).includes('올인')) stat.allin++;
@@ -51,6 +55,8 @@ for (let t = 0; t < 400; t++) {
       if (S.G.ph === 'result') assert.equal(sum, n * 100, type + ' 칩 합계');
     }
     if (S.G.show) stat.show++;
+    if (type === 'ladder') assert.equal(new Set(Object.values(S.G.end)).size, S.G.seats.length, '사다리 도착 칸 겹침');
+    if (type === 'draw') assert.equal(S.G.pot, 0);
     assert.equal(S.G.delta.reduce((a, b) => a + b, 0), 0);
     const net = S.players.map(p => p.chips - 100); E.settle(S).forEach(x => { net[x.from] += x.n; net[x.to] -= x.n }); assert(net.every(x => x === 0));
   }

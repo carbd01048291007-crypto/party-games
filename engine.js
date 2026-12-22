@@ -7,7 +7,10 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const ANTE = 2, LIAR = 5, HORSE = 10, MAX = 6;
 const BOX = [-4, -2, 0, 2, 4, 7, 12];
 const DEER = ['루돌프', '번개', '눈송이', '방울이'];
-const MIN = { liar: 3, auction: 2, race: 2, sutda: 2 };
+const MIN = { liar: 3, auction: 2, race: 2, sutda: 2, ladder: 2, draw: 2 };
+const LADDER = { 2: [10, -10], 3: [10, 0, -10], 4: [15, 5, -5, -15], 5: [15, 5, 0, -5, -15], 6: [15, 10, 5, -5, -10, -15] }, ROWS = 12;
+// 뽑기판 100장: 1등 1, 2등 4, 3등 10, 선물 5, 폭탄 8, 나머지 꽝
+const TICKETS = [['1', 1], ['2', 4], ['3', 10], ['gift', 5], ['bomb', 8], ['x', 72]].flatMap(([k, n]) => Array(n).fill(k));
 const WORDS = {
   '음식': ['김치찌개', '짜장면', '삼겹살', '떡볶이', '냉면', '치킨', '피자', '비빔밥', '김밥', '라면', '족발', '초밥'],
   '동물': ['강아지', '고양이', '코끼리', '기린', '펭귄', '호랑이', '토끼', '원숭이', '돼지', '악어', '캥거루', '독수리'],
@@ -123,6 +126,43 @@ function sutdaAct(S, G, i, d, now) {
   G.acted[i] = true; advance(S, G, now); return true;
 }
 
+/* ---------- 사다리 ---------- */
+function makeRungs(n) { // rungs[줄] = 가로줄이 시작되는 칸 번호들. 옆칸끼리 붙지 않게, 칸 사이마다 3~7개로 고르게
+  for (;;) {
+    const g = Array.from({ length: ROWS }, () => { const row = []; for (const c of shuffle(Array.from({ length: n - 1 }, (_, k) => k))) if (!row.includes(c - 1) && !row.includes(c + 1) && E.rnd() < .6) row.push(c); return row });
+    if (Array.from({ length: n - 1 }, (_, c) => g.filter(x => x.includes(c)).length).every(k => k >= 3 && k <= 7)) return g;
+  }
+}
+E.ladderPath = (rungs, c) => [c, ...rungs.map(row => c = row.includes(c) ? c + 1 : row.includes(c - 1) ? c - 1 : c)];
+function startLadder(S, G, now) {
+  const free = shuffle(G.seats.map((_, c) => c).filter(c => !Object.values(G.pick).includes(c)));
+  for (const i of G.seats) if (G.pick[i] == null) G.pick[i] = free.pop();
+  G.rungs = makeRungs(G.seats.length); G.ph = 'run'; G.until = now + 9500;
+}
+function endLadder(S, G) {
+  G.end = {}; for (const i of G.seats) G.end[i] = E.ladderPath(G.rungs, G.pick[i]).pop();
+  const v = i => G.prize[G.end[i]], win = G.seats.filter(i => v(i) > 0), want = win.reduce((s, i) => s + v(i), 0);
+  let sum = 0; for (const i of G.seats) if (v(i) < 0) { const x = Math.min(-v(i), S.players[i].chips); S.players[i].chips -= x; sum += x }
+  let left = sum; const got = win.map(i => { const x = Math.floor(sum * v(i) / want); left -= x; return x });
+  win.forEach((i, k) => S.players[i].chips += got[k] + (k < left ? 1 : 0));
+  const top = G.seats.find(i => v(i) === Math.max(...G.prize)), last = G.seats.find(i => v(i) === Math.min(...G.prize));
+  finish(S, `${S.players[top].name} 대박!`, `${S.players[last].name} 님이 꼴찌예요.` + (sum < want ? ' 칩이 모자란 사람이 있어서 있는 만큼만 나눴어요.' : ''));
+}
+/* ---------- 100개 뽑기 ---------- */
+function drawTurn(S, G, i, now) { G.turn = i; G.until = now + (S.players[i].on ? 20000 : 1500) }
+function drawAct(S, G, i, n, now) {
+  if (G.turn !== i || !Number.isInteger(n) || n < 1 || n > 100 || G.open[n]) return false;
+  const p = S.players[i], k = G.box[n - 1], start = p.chips;
+  const pay = x => { x = Math.min(x, p.chips); p.chips -= x; G.pot += x }, take = x => { x = Math.min(x, G.pot); p.chips += x; G.pot -= x };
+  pay(1);
+  if (k === '1') take(G.pot); else if (k === '2') take(Math.ceil(G.pot / 2)); else if (k === '3') take(3); else if (k === 'bomb') pay(3);
+  else if (k === 'gift') takeEach(S, i, G.seats.filter(j => j !== i), 1);
+  G.open[n] = [k, i]; G.count++; G.last = { n, k, i, d: p.chips - start };
+  if (k === '1') { G.turn = -1; finish(S, `${p.name} 1등!`, `${n}번에서 1등이 나왔어요. 모두 ${G.count}장을 뽑았어요.`) }
+  else drawTurn(S, G, G.seats[(G.seats.indexOf(i) + 1) % G.seats.length], now);
+  return true;
+}
+
 /* ---------- 공통 ---------- */
 E.create = (start = 100, won = 50) => ({ players: [], start, won, round: 0, seon: 0, used: [], G: null });
 E.join = (S, id, name) => {
@@ -162,6 +202,12 @@ E.start = (S, type, now) => {
     seats.forEach((i, k) => G.hint[i] = b[k + 1]); G.until = now + 60000;
   } else if (type === 'race') {
     G.ph = 'pick'; G.odds = shuffle([40, 30, 20, 10]); G.pick = {}; G.until = now + 45000;
+  } else if (type === 'ladder') {
+    G.ph = 'pick'; G.pick = {}; G.prize = shuffle(LADDER[seats.length]); G.until = now + 30000;
+  } else if (type === 'draw') {
+    Object.assign(G, { ph: 'draw', seats: shuffle(seats), box: shuffle(TICKETS), open: {}, pot: 0, count: 0 });
+    for (const i of seats) { const x = Math.min(5, S.players[i].chips); S.players[i].chips -= x; G.pot += x } // 시작할 때 5개씩
+    drawTurn(S, G, G.seats[0], now);
   } else {
     if (!seats.includes(S.seon)) S.seon = seats[0];
     Object.assign(G, { seon: S.seon, deck: shuffle(DECK), cards: {}, live: {}, put: {}, bet: {}, acted: {}, say: {} });
@@ -238,6 +284,10 @@ E.act = (S, i, a, now) => {
   if (G.type === 'race' && a.t === 'pick' && G.ph === 'pick' && G.pick[i] == null && Number.isInteger(a.v) && a.v >= 0 && a.v < 4) {
     G.pick[i] = a.v; if (Object.keys(G.pick).length === G.seats.length) startRace(S, G, now); return true;
   }
+  if (G.type === 'ladder' && a.t === 'pick' && G.ph === 'pick' && G.pick[i] == null && Number.isInteger(a.v) && a.v >= 0 && a.v < G.seats.length && !Object.values(G.pick).includes(a.v)) {
+    G.pick[i] = a.v; if (Object.keys(G.pick).length === G.seats.length) startLadder(S, G, now); return true;
+  }
+  if (G.type === 'draw' && a.t === 'draw' && G.ph === 'draw') return drawAct(S, G, i, a.v, now);
   if (G.type === 'sutda' && a.t === 'sutda') return sutdaAct(S, G, i, a.v, now);
   return false;
 };
@@ -247,8 +297,9 @@ E.tick = (S, now) => {
   if (G.ph === 'vote') endVote(S, G, now);
   else if (G.ph === 'guess') endGuess(S, G, null);
   else if (G.ph === 'bid') endBid(S, G);
-  else if (G.ph === 'pick') startRace(S, G, now);
-  else if (G.ph === 'run') endRace(S, G);
+  else if (G.ph === 'pick') (G.type === 'ladder' ? startLadder : startRace)(S, G, now);
+  else if (G.ph === 'run') (G.type === 'ladder' ? endLadder : endRace)(S, G);
+  else if (G.ph === 'draw') { const left = G.box.map((_, k) => k + 1).filter(n => !G.open[n]); drawAct(S, G, G.turn, left[rint(left.length)], now) }
   else if (G.ph === 'redo') { G.deck = shuffle(DECK); for (const i of G.seats) G.cards[i] = []; dealStreet(S, G, 1, now) }
   else if (G.ph === 'bet') sutdaAct(S, G, G.turn, G.cur === G.bet[G.turn] ? 'call' : 'die', now);
   return true;
@@ -280,6 +331,13 @@ E.view = (S, me, now) => {
     Object.assign(g, { odds: G.odds, stake: HORSE, sent: Object.keys(G.pick).map(Number), myPick: G.pick[me] });
     if (G.ph !== 'pick') { g.pick = G.pick; g.run = G.run }
     if (done) g.first = G.first;
+  } else if (G.type === 'ladder') {
+    Object.assign(g, { prize: G.prize, pick: G.pick, sent: Object.keys(G.pick).map(Number) });
+    if (G.ph !== 'pick') g.rungs = G.rungs;
+    if (done) g.end = G.end;
+  } else if (G.type === 'draw') {
+    Object.assign(g, { open: G.open, pot: G.pot, count: G.count, last: G.last, turn: G.turn });
+    if (done) g.box = G.box;
   } else {
     const open = G.ph === 'redo' || (done && G.show);
     Object.assign(g, { pot: done ? G.total : pot(G), street: G.street, turn: G.turn, live: G.live, put: G.put, say: G.say, seon: G.seon, win: G.win, opts: sutdaOpts(S, G, me), cards: {}, names: {} });
