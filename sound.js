@@ -76,6 +76,10 @@ const FX = {
   hop: (t, n = 1) => { for (let i = 0; i < n; i++) { tone(fxBus, 420 + i * 40, t + (i + 1) * .33 - .04, .09, .6, 'triangle', 760 + i * 50); noise(fxBus, t + (i + 1) * .33, .03, .35, 1600, 2) } },
   peg: t => { tone(fxBus, 1150, t, .035, .5, 'square', 700); noise(fxBus, t, .02, .6, 3200, 2) },
   tock: (t, n = 0) => { tone(fxBus, 700 + n * 260, t, .05, .5 + n * .08, 'square', 500); noise(fxBus, t, .025, .7, 3000 + n * 700, 1.5) },
+  drum: t => { for (let x = 0, i = 0; x < 2.55; x += .058 - x * .009, i++) { const v = .12 + x / 2.55 * .5; noise(fxBus, t + x, .07, v, 1700, .8); tone(fxBus, 175, t + x, .05, v * .7, 'triangle', 120) } noise(fxBus, t + 2.64, 1.1, .8, 6500, .4, 'highpass'); DRUM.k(fxBus, t + 2.64, 1) },
+  note: (t, n = 0) => INST.bell(fxBus, hz('a4 a4 g4 g4 a4 g4 g4 e4 g4 a4 a4 g4'.split(' ')[n % 12]), t, .22, .5),
+  foot: (t, n = 0) => { tone(fxBus, n % 2 ? 300 : 260, t, .05, .5, 'triangle', 130); noise(fxBus, t, .035, .3, 1400, 1) },
+  halt: t => { run('d5 g#4 d4', .001, 'brass', .5, t); tone(fxBus, 85, t, .55, .7, 'triangle', 45); noise(fxBus, t, .12, .8, 1500, .5) },
   draw: t => run('g5 g5', .16, 'pluck', .35, t)
 };
 Snd.names = Object.keys(FX);
@@ -127,7 +131,7 @@ function pump() {
 function stop() { if (song) { const b = song.bus; b.gain.setTargetAtTime(0, C.currentTime, .12); setTimeout(() => b.disconnect(), 900); song = null } clearInterval(timer) }
 Snd.music = name => {
   want = name;
-  if (!Snd.bgm || !name) return stop();
+  if (!Snd.bgm || !SONGS[name]) return stop();
   if (!C || C.state !== 'running' || (song && song.name === name)) return;
   stop(); const bus = C.createGain(); bus.connect(musicBus);
   song = { name, i: 0, loop: 0, t0: C.currentTime + .15, bus }; pump(); timer = setInterval(pump, 250);
