@@ -1,13 +1,14 @@
-// 효과음과 배경음악. 음원 파일 없이 핸드폰이 바로 연주한다.
-// 캐럴(징글벨, 덱 더 홀스)과 윌리엄 텔 서곡은 저작권이 끝난 옛 곡, 나머지는 새로 만든 가락.
+// 효과음과 배경음악. 실제 악기 녹음(VSCO 2 CE, VCSL / CC0)으로 만든 파일을 틀고, 효과음 파일을 못 받으면 핸드폰이 바로 소리를 만든다.
+// 배경음악은 모두 저작권이 끝난 옛 곡을 새로 편곡한 것.
 (function (root) {
 const Snd = { fx: true, bgm: false };
+const MV = .5;
 let C = null, out, musicBus, fxBus, noiseBuf, song = null, want = '', timer = null;
 
 function build(ctx) {
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.connect(ctx.destination);
   out = ctx.createGain(); out.gain.value = 1.9; out.connect(comp);
-  musicBus = ctx.createGain(); musicBus.gain.value = .32; musicBus.connect(out);
+  musicBus = ctx.createGain(); musicBus.gain.value = MV; musicBus.connect(out);
   fxBus = ctx.createGain(); fxBus.gain.value = .9; fxBus.connect(out);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -15,7 +16,7 @@ function build(ctx) {
 Snd.unlock = () => {
   if (!C) { const A = root.AudioContext || root.webkitAudioContext; if (!A) return; C = new A(); build(C) }
   if (C.state !== 'running') C.resume().catch(() => {});
-  if (Snd.bgm && want && !song) Snd.music(want);
+  sprite(); if (Snd.bgm && want && !song) Snd.music(want);
 };
 const SEMI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 const hz = n => { const m = /^([a-g])(#|b)?(\d)$/.exec(n); return 440 * 2 ** ((SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (m[3] - 4) * 12 - 9) / 12) };
@@ -83,70 +84,53 @@ const FX = {
   draw: t => run('g5 g5', .16, 'pluck', .35, t)
 };
 Snd.names = Object.keys(FX);
-Snd.play = (name, n, delay = 0) => { if (Snd.fx && C && C.state === 'running') FX[name](C.currentTime + .01 + delay, n) };
-
-/* ---------- 배경음악: "음/박자" ---------- */
-const CH = { C: 'c3 g3', F: 'f2 c3', G: 'g2 d3', Am: 'a2 e3', Dm: 'd3 a3', Em: 'e2 b2', E: 'e2 b2' };
-const DECK = 'g5/1.5 f5/.5 e5 d5 c5 d5 e5 c5 d5/.5 e5/.5 f5/.5 d5/.5 e5/1.5 d5/.5 c5 b4 c5/2 ';
-const JB = 'e5 e5 e5/2 e5 e5 e5/2 e5 g5 c5/1.5 d5/.5 e5/4 f5 f5 f5/1.5 f5/.5 f5 e5 e5 e5/.5 e5/.5 ';
-const SONGS = {
-  carol: { bpm: 176, inst: 'bell', vol: .34, drum: 'k.h.s.h.', bass: 'C C C C F C G G C C C C F C G C C C G C C C G C G C G G C C F C'.split(' '),
-    mel: JB + 'e5 d5 d5 e5 d5/2 g5/2 ' + JB + 'g5 g5 f5 d5 c5/4 ' + DECK + DECK + 'd5/1.5 e5/.5 f5 d5 e5/1.5 f5/.5 g5 d5 e5/.5 f#5/.5 g5 a5/.5 b5/.5 c6 b5 a5 g5/2 g5/1.5 f5/.5 e5 d5 c5 d5 e5 c5 a5/.5 a5/.5 a5/.5 a5/.5 g5/1.5 f5/.5 e5 d5 c5/2' },
-  sutda: { bpm: 108, inst: 'pluck', vol: .42, drum: 'k..tk.t.', bass: 'Am Am Dm Am Am G Em Am'.split(' '),
-    mel: 'a4/1.5 c5/.5 d5 e5 g5/.5 e5/.5 d5/1 c5/2 d5/1.5 e5/.5 d5/.5 c5/.5 a4 e4 a4 a4/2 a4/1.5 c5/.5 e5 g5 a5/1.5 g5/.5 e5 d5 e5/.5 d5/.5 c5 a4 g4 a4/2 -/2' },
-  liar: { bpm: 112, inst: 'pluck', vol: .34, drum: 'k.h.h.t.', bass: 'Am Am E Am Dm Am E Am'.split(' '),
-    mel: 'a4/.5 -/.5 c5/.5 -/.5 e5/.5 eb5/.5 e5 -/1 d5/.5 -/.5 c5/.5 -/.5 b4 g#4/.5 -/.5 b4/.5 -/.5 d5/.5 c#5/.5 d5 -/1 c5/.5 b4/.5 a4 -/1 f5/.5 -/.5 d5/.5 -/.5 a5/.5 g#5/.5 a5 e5/.5 -/.5 c5/.5 -/.5 a4 -/1 b4/.5 c5/.5 d5/.5 eb5/.5 e5 g#4 a4 -/1 a4 -/1' },
-  auction: { bpm: 126, inst: 'bell', vol: .32, drum: 'h.h.h.h.', bass: 'C Am F G C Am F G'.split(' '),
-    mel: 'e5/.5 g5/.5 c6 b5/.5 g5/.5 e5 a5/.5 c6/.5 e6 d6/.5 c6/.5 a5 f5/.5 a5/.5 c6 b5/.5 a5/.5 f5 g5/.5 b5/.5 d6 g5/2 e5/.5 g5/.5 c6 e6/.5 d6/.5 c6 c6/.5 b5/.5 a5 e5/2 f5/.5 a5/.5 c6 a5 f5 g5 b5 c6/2' },
-  race: { bpm: 152, inst: 'brass', vol: .34, drum: 'ktskktsk', bass: 'F C F F'.split(' '),
-    mel: 'c5/.25 c5/.25 c5/.5 c5/.25 c5/.25 c5/.5 c5/.25 c5/.25 f5/.5 g5/.5 a5/.5 c5/.25 c5/.25 c5/.5 c5/.25 c5/.25 c5/.5 f5/.25 a5/.25 a5/.5 g5/.5 e5/.5 c5/.25 c5/.25 c5/.5 c5/.25 c5/.25 c5/.5 c5/.25 c5/.25 f5/.5 g5/.5 a5/.5 f5/.25 a5/.25 c6/1.5 bb5/.25 a5/.25 g5/.5 f5 ' }
+/* ---------- 실제 소리 파일 ---------- */
+const AT = {"slap": [0.3, 0.47], "swish": [0.85, 0.47], "chip0": [1.4, 0.55], "chip1": [2.03, 0.55], "chip2": [2.66, 0.55], "chip3": [3.29, 0.55], "knock": [3.92, 0.5], "fold": [4.5, 0.7], "rip": [5.28, 0.6], "snow": [5.96, 0.45], "hoof": [6.49, 0.45], "bomb": [7.02, 2.45], "tap": [9.55, 0.25], "join": [9.88, 1.4], "start": [11.3599, 1.8], "turn": [13.2399, 1.3], "pop": [14.6199, 0.5], "next": [15.1999, 0.6], "tick": [15.8799, 0.3], "peg": [16.2599, 0.12], "reveal": [16.4599, 2.2], "redo": [18.7399, 1.2], "horn": [20.0199, 2.2], "allin": [22.2999, 1.8], "box": [24.1799, 2.2], "win": [26.4599, 3.2], "lose": [29.7399, 2.0], "yut": [31.8199, 1.9], "hop": [33.7999, 0.35], "tock": [34.2299, 0.3], "drum": [34.6099, 4.2], "n_a4": [38.8899, 0.9], "n_g4": [39.8699, 0.9], "n_e4": [40.8499, 0.9], "halt": [41.8299, 1.4], "draw": [43.3099, 0.8], "step": [44.1899, 0.3]};
+let spr = null, sprOff = 0, getting = false;
+const decode = b => new Promise((ok, no) => { const p = C.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(no) });
+const file = async n => { const r = await fetch('snd/' + n + '.mp3?v=15'); if (!r.ok) throw Error(n); return decode(await r.arrayBuffer()) };
+function sprite() {
+  if (spr || getting) return; getting = true;
+  file('sfx').then(b => { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .3) i++; sprOff = i / b.sampleRate - .1; spr = b }).catch(() => { setTimeout(() => getting = false, 8000) }); // 앞의 신호음으로 압축 때 생긴 밀림을 잰다
+}
+function smp(k, t, vol = 1, rate = 1) { const [o, d] = AT[k], s = C.createBufferSource(), g = C.createGain(); s.buffer = spr; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(fxBus); s.start(t, Math.max(0, o + sprOff), d) }
+const vary = (a = .06) => 1 + (Math.random() - .5) * a, chipAt = t => smp('chip' + Math.floor(Math.random() * 4), t, .55 + Math.random() * .3, vary(.1));
+const REAL = {
+  deal: (t, n = 1) => { for (let i = 0; i < n; i++) { smp('swish', t + i * .16, .8, vary(.15)); smp('slap', t + i * .16 + .1, .8, vary(.12)) } },
+  flip: t => { smp('swish', t, .8, 1.2); smp('slap', t + .08, 1, vary()) },
+  chip: (t, n = 3) => { for (let i = 0; i < n; i++) chipAt(t + i * .055 + Math.random() * .02) },
+  allin: t => { smp('allin', t); for (let i = 0; i < 14; i++) chipAt(t + .08 + i * .05) },
+  check: t => { smp('knock', t, 1); smp('knock', t + .14, .8, 1.04) },
+  win: t => { smp('win', t); for (let i = 0; i < 8; i++) chipAt(t + 1 + i * .07) },
+  hop: (t, n = 1) => { for (let i = 0; i < n; i++) smp('hop', t + (i + 1) * .33 - .02, 1, 1.0595 ** [0, 2, 4, 5, 7, 9][i % 6]) },
+  hoof: t => [0, .09, .2].forEach((x, i) => smp('hoof', t + x, 1 - i * .15, vary(.2))),
+  tock: (t, n = 0) => smp('tock', t, .7 + n * .1, 1 + n * .12),
+  step: (t, n = 0) => smp('step', t, 1, 1.5 - .75 * n),
+  foot: t => smp('snow', t, .8, vary(.3)),
+  note: (t, n = 0) => smp('n_' + 'a4 a4 g4 g4 a4 g4 g4 e4 g4 a4 a4 g4'.split(' ')[n % 12], t)
+}, DUCK = { win: 2.6, lose: 1.6, horn: 1.6, bomb: 1.8, reveal: 1.6, drum: 3.6, allin: 1.2, box: 1.4, halt: 1 };
+Snd.play = (name, n, delay = 0) => {
+  if (!Snd.fx || !C || C.state !== 'running') return; const t = Math.max(C.currentTime + .01, C.currentTime + .01 + delay);
+  if (!spr) return FX[name](t, n);
+  REAL[name] ? REAL[name](t, n) : smp(name, t);
+  if (DUCK[name]) { const g = musicBus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(MV * .35, t, .06); g.setTargetAtTime(MV, t + DUCK[name], .5) } // 중요한 순간에는 음악을 잠깐 줄인다
 };
-for (const s of Object.values(SONGS)) {
-  let at = 0; s.ev = [];
-  s.mel.trim().split(/\s+/).forEach(x => { const [n, d = 1] = x.split('/'); if (n !== '-') s.ev.push([at, n, +d]); at += +d });
-  s.len = Math.ceil(at / 4) * 4;
-  for (let bar = 0; bar * 4 < s.len; bar++) {
-    const [lo, hi] = CH[s.bass[bar % s.bass.length]].split(' ');
-    [lo, hi, lo, hi].forEach((n, i) => s.ev.push([bar * 4 + i, n, 1, 'bass']));
-    [...s.drum].forEach((d, i) => { if (d !== '.') s.ev.push([bar * 4 + i / 2, d, 0, 'drum']) });
-  }
-  s.ev.sort((a, b) => a[0] - b[0]);
-}
-Snd.songs = SONGS;
-function put(s, [, n, d, kind], t) {
-  if (kind === 'drum') DRUM[n](song.bus, t, .42);
-  else if (kind === 'bass') INST.bass(song.bus, hz(n), t, 60 / s.bpm, .42);
-  else INST[s.inst](song.bus, hz(n), t, d * 60 / s.bpm, s.vol);
-}
-function pump() {
-  if (!song || C.state !== 'running') return;
-  const s = SONGS[song.name], beat = 60 / s.bpm;
-  if (song.t0 + song.loop * s.len * beat + s.ev[song.i][0] * beat < C.currentTime - .5) song.t0 = C.currentTime + .1 - (song.loop * s.len + s.ev[song.i][0]) * beat; // 화면이 꺼졌다 켜진 뒤 몰아치지 않게
-  for (;;) {
-    const t = song.t0 + (song.loop * s.len + s.ev[song.i][0]) * beat;
-    if (t > C.currentTime + 1.2) break;
-    put(s, s.ev[song.i], Math.max(t, C.currentTime)); if (++song.i >= s.ev.length) { song.i = 0; song.loop++ }
-  }
-}
-function stop() { if (song) { const b = song.bus; b.gain.setTargetAtTime(0, C.currentTime, .12); setTimeout(() => b.disconnect(), 900); song = null } clearInterval(timer) }
+
+/* ---------- 배경음악: 곡 길이(초)마다 끝 울림을 겹쳐 이어 튼다 ---------- */
+const LEN = { carol: 66.9767, poker: 76.1905, sugar: 41.7391, king: 80, race: 51.8919, wish: 51.4286, joy: 48.9796 }, bufs = {};
+Snd.songs = LEN;
+function pump() { if (!song || !song.buf || C.state !== 'running') return; while (song.next < C.currentTime + 4) { const s = C.createBufferSource(); s.buffer = song.buf; s.connect(song.bus); s.start(Math.max(song.next, C.currentTime)); song.src.push(s); if (song.src.length > 2) song.src.shift(); song.next += LEN[song.name] } }
+function stop() { if (song) { const { bus: b, src } = song; b.gain.cancelScheduledValues(C.currentTime); b.gain.setTargetAtTime(0, C.currentTime, .22); setTimeout(() => { src.forEach(x => { try { x.stop() } catch (e) {} }); b.disconnect() }, 1400); song = null } clearInterval(timer) }
 Snd.music = name => {
   want = name;
-  if (!Snd.bgm || !SONGS[name]) return stop();
+  if (!Snd.bgm || !LEN[name]) return stop();
   if (!C || C.state !== 'running' || (song && song.name === name)) return;
-  stop(); const bus = C.createGain(); bus.connect(musicBus);
-  song = { name, i: 0, loop: 0, t0: C.currentTime + .15, bus }; pump(); timer = setInterval(pump, 250);
+  stop(); const bus = C.createGain(), me = song = { name, bus, src: [], next: 0 }; bus.gain.value = 0; bus.connect(musicBus);
+  const go = b => { for (const k in bufs) if (k !== name) delete bufs[k]; bufs[name] = b; if (song !== me) return; me.buf = b; me.next = C.currentTime + .1; bus.gain.setTargetAtTime(1, C.currentTime + .1, .12); pump(); timer = setInterval(pump, 1000) };
+  bufs[name] ? go(bufs[name]) : file(name).then(go).catch(() => { if (song === me) { song = null; setTimeout(() => { if (want === name && !song) Snd.music(name) }, 6000) } });
 };
-Snd.playing = () => song && song.name;
+Snd.playing = () => song && song.buf && song.name;
 if (root.document) document.addEventListener('visibilitychange', () => { if (C) document.hidden ? C.suspend() : C.resume().then(() => { if (want) Snd.music(want) }).catch(() => {}) });
 
-// 검사용: 소리를 파일처럼 만들어 크기를 잰다
-Snd.render = async (kind, name, sec) => {
-  const keep = [C, out, musicBus, fxBus, noiseBuf, song], O = new OfflineAudioContext(1, 22050 * sec, 22050);
-  C = O; build(O);
-  if (kind === 'fx') FX[name](.01, name === 'deal' ? 4 : undefined);
-  else { const s = SONGS[name]; song = { bus: musicBus }; for (let l = 0; l * s.len * 60 / s.bpm < sec; l++) s.ev.forEach(e => { const t = (l * s.len + e[0]) * 60 / s.bpm; if (t < sec) put(s, e, t) }) }
-  [C, out, musicBus, fxBus, noiseBuf, song] = keep;
-  return (await O.startRendering()).getChannelData(0);
-};
 root.Snd = Snd;
 })(this);
