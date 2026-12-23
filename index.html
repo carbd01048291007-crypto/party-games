@@ -174,9 +174,9 @@ input{border:0;box-shadow:inset 0 0 0 2px #d9a04a;background:#1c0616}input[type=
 </main>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="engine.js?v=12"></script>
-<script src="sound.js?v=12"></script>
-<script src="scene3d.js?v=12"></script>
+<script src="engine.js?v=13"></script>
+<script src="sound.js?v=13"></script>
+<script src="scene3d.js?v=13"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -302,7 +302,7 @@ async function join(c, name) {
     if (role !== 'guest') return; lastRx = Date.now();
     if (d.t === 'no') return quit(d.m);
     if (d.t === 'v' && d.n > lastN) {
-      const g = d.v.G, o = V && V.G; if (g && g.from != null) { if (!o || o.id !== g.id || o.cl !== g.cl || o.ink.length < g.from) { lastN = 0; hi(); lastN = d.n - 1; return } g.ink = o.ink.slice(0, g.from) + g.ink } // 빠진 조각이 있으면 처음부터 다시 받는다
+      const g = d.v.G, o = V && V.G; if (g && g.type === 'sketch' && g.from != null) { if (!o || o.id !== g.id || o.cl !== g.cl || o.ink.length < g.from) { lastN = 0; hi(); lastN = d.n - 1; return } g.ink = o.ink.slice(0, g.from) + g.ink } // 빠진 조각이 있으면 처음부터 다시 받는다
       lastN = d.n; joined = true; save('seat', { code: c, name, at: Date.now() }); got(d.v) }
   });
   if (bus) bus.onReady = hi;
@@ -811,7 +811,7 @@ app.addEventListener('click', async e => {
   if ('spin' in d) { b.disabled = true; return act({ t: 'spin' }) }
   if (d.judge) return act({ t: 'judge', v: d.judge === '1' });
   if (d.go) return act({ t: 'go', n: +d.go });
-  if (d.pass) { const k = passN; document.querySelectorAll('[data-pass]').forEach(x => x.disabled = true); b.classList.add('sel'); return setTimeout(() => { if (passN === k) act({ t: 'pass', v: +d.pass }) }, Math.max(0, 760 - (Date.now() - passAt))) } // 받자마자 되넘기지 못하게 잠깐 기다린다
+  if (d.pass) { const k = passN; document.querySelectorAll('[data-pass]').forEach(x => x.disabled = true); b.classList.add('sel'); const w = Math.max(0, 760 - (Date.now() - passAt)); setTimeout(() => { if (passN === k) document.querySelectorAll('[data-pass]').forEach(x => { x.disabled = false; x.classList.remove('sel') }) }, w + 1800); /* 신호가 사라졌으면 다시 누를 수 있게 */ return setTimeout(() => { if (passN === k) act({ t: 'pass', v: +d.pass }) }, w) } // 받자마자 되넘기지 못하게 잠깐 기다린다
   if (d.sutda) return act({ t: 'sutda', v: d.sutda });
   if (d.ind) return act({ t: 'ind', v: d.ind });
   if (d.call) return act({ t: 'call', v: +d.call });

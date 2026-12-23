@@ -549,7 +549,7 @@ E.view = (S, me, now) => {
   } else if (G.type === 'bingo') {
     Object.assign(g, { turn: G.turn, by: G.by, called: G.called, pot: G.pot, need: BNEED, lines: Object.fromEntries(G.seats.map(i => [i, bLines(G, i)])), card: mine ? G.cards[me] : null, cards: done ? G.cards : null, win: G.win });
   } else if (G.type === 'bomb') { // 언제 터질지는 아무에게도 알리지 않는다
-    delete g.left; Object.assign(g, { turn: G.turn, from: G.from, heat: G.heat, booms: G.booms, max: BOOMS, passes: G.passes, hit: G.hit, pay: BOOM_PAY, pen: G.ph === 'boom' ? G.pen : null, to: G.ph === 'bomb' && G.turn === me ? bombTo(G, me) : null, ready: now - G.got >= HOLD });
+    delete g.left; Object.assign(g, { turn: G.turn, heat: G.heat, booms: G.booms, max: BOOMS, passes: G.passes, hit: G.hit, pay: BOOM_PAY, pen: G.ph === 'boom' ? G.pen : null, to: G.ph === 'bomb' && G.turn === me ? bombTo(G, me) : null, ready: now - G.got >= HOLD });
   } else if (G.type === 'wheel') {
     Object.assign(g, { st: G.st, turn: G.turn, pot: G.pot, spins: G.spins, res: G.res, off: G.off, d: G.d, ok: G.ok, mis: G.st === 'mission' || (G.st === 'show' && WHEEL[G.res] === 'mis') ? G.mis : null, voted: Object.keys(G.votes).map(Number), myVote: G.votes[me], rest: G.left0 });
   } else {
