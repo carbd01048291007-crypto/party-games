@@ -24,12 +24,12 @@ assert.equal(P(-1, 5), '1,2,3,4,5'); assert.equal(P(5, 3), '20,21,22'); assert.e
 assert.equal(P(21, 5), '22,23,24,15,16'); assert.equal(P(26, 4), '22,27,28,0'); assert.equal(P(19, 1), '0'); assert.equal(P(19, 3), '0,99'); assert.equal(P(0, 1), '99'); assert.equal(P(1, -1), '0'); assert.equal(P(15, -1, [21, 22, 23, 24]), '24'); assert.equal(P(-1, -1), '');
 
 let seed = +process.argv[2] || 7; E.rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 };
-const ri = n => Math.floor(E.rnd() * n), stat = { liar: 0, auction: 0, race: 0, sutda: 0, ladder: 0, draw: 0, yut: 0, bomb: 0, wheel: 0, indian: 0, mugung: 0, sketch: 0, bingo: 0, award: 0, eat: 0, redo: 0, allin: 0, bust: 0, show: 0 };
+const ri = n => Math.floor(E.rnd() * n), stat = { liar: 0, auction: 0, race: 0, sutda: 0, ladder: 0, draw: 0, yut: 0, bomb: 0, wheel: 0, indian: 0, mugung: 0, sketch: 0, bingo: 0, pang: 0, fly: 0, award: 0, eat: 0, redo: 0, allin: 0, bust: 0, show: 0 };
 for (let t = 0; t < 400; t++) {
   const n = 2 + ri(5), S = E.create(); let now = 1;
   for (let i = 0; i < n; i++) assert.equal(E.join(S, 'id' + i, 'p' + i), i);
   for (let k = 0; k < 25; k++) {
-    const type = ['liar', 'auction', 'race', 'sutda', 'sutda', 'ladder', 'draw', 'yut', 'bomb', 'wheel', 'indian', 'mugung', 'sketch', 'bingo'][ri(14)];
+    const type = ['liar', 'auction', 'race', 'sutda', 'sutda', 'ladder', 'draw', 'yut', 'bomb', 'wheel', 'indian', 'mugung', 'sketch', 'bingo', 'pang', 'fly'][ri(16)];
     if (!E.act(S, 0, { t: 'start', g: type }, now)) continue;
     stat[type]++;
     for (let step = 0; S.G.ph !== 'result'; step++) {
@@ -46,7 +46,7 @@ for (let t = 0; t < 400; t++) {
       }
       if (type === 'draw') for (let i = 0; i < n; i++) { const g = E.view(S, i, now).G; assert(!g.box && Object.keys(g.open).length === G.count); assert.equal(S.players.reduce((s, p) => s + p.chips, 0) + G.pot, n * 100) }
       if (type === 'ladder' && G.ph === 'pick') assert(!E.view(S, 0, now).G.rungs);
-      if (['yut', 'wheel', 'indian', 'mugung', 'sketch', 'bingo'].includes(type)) assert.equal(S.players.reduce((s, p) => s + p.chips, 0) + (type === 'indian' ? E.view(S, 0, now).G.pot : G.pot), n * 100, type + ' 모은 칩');
+      if (['yut', 'wheel', 'indian', 'mugung', 'sketch', 'bingo', 'pang', 'fly'].includes(type)) assert.equal(S.players.reduce((s, p) => s + p.chips, 0) + (type === 'indian' ? E.view(S, 0, now).G.pot : G.pot), n * 100, type + ' 모은 칩');
       if (['indian', 'sketch', 'bingo'].includes(type)) for (let i = 0; i < n; i++) { const g = E.view(S, i, now).G; if (type === 'indian' && G.seats.includes(i)) assert(g.cards[i] === 0); if (type === 'sketch' && G.st === 'draw' && i !== G.turn) assert(g.word === null && !JSON.stringify(g).includes('"' + G.word + '"')); if (type === 'bingo') assert(g.cards === null) }
       if (type === 'bomb') for (let i = 0; i < n; i++) { const g = E.view(S, i, now).G; assert(g.left === undefined && g.at === undefined && g.until === undefined && g.pens === undefined) }
       if (type === 'yut') { for (const j of G.seats) for (const q of G.seats) if (j !== q) for (const a of G.pos[j]) if (a.n >= 0 && a.n < 99) assert(!G.pos[q].some(b => b.n === a.n), '다른 사람 말이 한 칸에') ; if (G.walk && G.walk.ate.length && G.st === 'walk') stat.eat++ }
@@ -60,6 +60,7 @@ for (let t = 0; t < 400; t++) {
       else if (type === 'bomb') { now += 300 + ri(1500); if (now >= G.until) E.tick(S, now); else E.act(S, i, { t: 'pass', v: ri(n) }, now) }
       else if (type === 'indian') E.act(S, i, { t: 'ind', v: ['call', 'call', 'up', 'up', 'die'][ri(5)] }, now);
       else if (type === 'mugung') { now += 200; if (now >= G.until) E.tick(S, now); else E.act(S, i, ri(9) ? { t: 'run', v: 1 + ri(9), k: G.k } : { t: 'caught', k: G.k }, now) }
+      else if (G.ph === 'arc') { now += 1500; const v0 = G.sc[i]; assert(!E.act(S, i, { t: 'sc', id: '딴판', v: 9e5 }, now)); if (now >= G.until) E.tick(S, now); else { E.act(S, i, { t: 'sc', id: G.id, v: ri(3000), end: ri(12) === 0 }, now); assert(G.sc[i] >= v0) } }
       else if (type === 'sketch') E.act(S, i, i === G.turn ? [{ t: 'ink', v: 'abcd ', cl: G.cl }, { t: 'clear' }, { t: 'other' }][ri(3)] : { t: 'say', v: ri(6) ? '틀린말' : G.word }, now);
       else if (type === 'bingo') E.act(S, i, { t: 'call', v: ri(27) }, now);
       else if (type === 'wheel') E.act(S, i, G.st === 'ready' ? { t: 'spin' } : { t: 'judge', v: ri(2) === 1 }, now);
@@ -88,12 +89,12 @@ for (let t = 0; t < 400; t++) {
 const wins = {}, steps = []; let yms = 0;
 for (let t = 0; t < 400; t++) {
   const S = E.create(); S.solo = true; for (let i = 0; i < 4; i++) E.join(S, 'b' + i, 'b' + i);
-  for (const type of ['auction', 'race', 'ladder', 'draw', 'yut', 'bomb', 'wheel', 'indian', 'mugung', 'sketch', 'bingo', 'sutda', 'sutda', 'sutda']) {
+  for (const type of ['auction', 'race', 'ladder', 'draw', 'yut', 'bomb', 'wheel', 'indian', 'mugung', 'sketch', 'bingo', 'pang', 'fly', 'sutda', 'sutda', 'sutda']) {
     let now = 1; if (!E.start(S, type, now)) continue;
     for (let k = 0; S.G.ph !== 'result'; k++) {
       assert(k < 1500, '연습 상대 멈춤 ' + type); let did = false; if (type === 'yut') steps.push(0); if (type === 'bomb') { now += 900; if (now >= S.G.until) { E.tick(S, now); continue } }
       for (let i = 0; i < 4 && S.G.ph !== 'result'; i++) { const a = E.bot(S, i, now); if (a) { assert(E.act(S, i, a, now), '연습 상대가 못 두는 수 ' + JSON.stringify(a)); did = true } }
-      if (type === 'mugung') { now += 700; if (now >= S.G.until) E.tick(S, now); continue } if (type === 'sketch') { if (S.G.st === 'draw' && E.rnd() < .5) E.act(S, 0, { t: 'ink', v: 'a'.repeat(80), cl: S.G.cl }, now); now += 1500; if (now >= S.G.until) E.tick(S, now); continue }
+      if (type === 'mugung' || S.G.ph === 'arc') { now += 700; if (now >= S.G.until) E.tick(S, now); continue } if (type === 'sketch') { if (S.G.st === 'draw' && E.rnd() < .5) E.act(S, 0, { t: 'ink', v: 'a'.repeat(80), cl: S.G.cl }, now); now += 1500; if (now >= S.G.until) E.tick(S, now); continue }
       if (!did && S.G.ph !== 'result') { assert(['run', 'redo', 'boom', 'bomb'].includes(S.G.ph) || ['roll', 'walk', 'spin', 'show'].includes(S.G.st), type + S.G.st); if (type === 'yut') yms += S.G.until - now; now = S.G.until + 1; E.tick(S, now) }
     }
     if (type === 'sutda') { const k = S.G.show ? '패 까기' : '모두 다이'; wins[k] = (wins[k] || 0) + 1 }
@@ -102,3 +103,13 @@ for (let t = 0; t < 400; t++) {
   assert(!E.start(S, 'liar', 1));
 }
 console.log('모두 통과', stat, wins, '윷놀이 한 판 평균 ' + (yms / 400 / 60000).toFixed(1) + '분 + 고르는 시간');
+
+// 손맛 게임: 판이 늘 꽉 차고 놓을 수가 있는지, 같은 씨앗은 같은 판인지, 지나갈 길이 있는지
+const A = require('./arcade.js');
+for (let s = 1; s <= 40; s++) {
+  const g = new A.Pang(s * 7919), h = new A.Pang(s * 7919); assert.equal(JSON.stringify(g.b), JSON.stringify(h.b)); assert(!g.runs().length && g.move()); let last = 0;
+  for (let t = 0, w = 0; t < 60; t += 1 / 60) { g.step(1 / 60); g.ev = []; assert(g.score >= last); last = g.score; for (const a of g.b) assert(a.length === 7 && a.every(x => x.k >= 0 && x.k < 8)); if (ri(20) === 0) g.swipe(ri(7), ri(7), ...[[1, 0], [0, 1], [-1, 0], [0, -1]][ri(4)]); if (ri(30) === 0) g.tap(ri(7), ri(7)); if (g.ph === 'idle') { assert(!g.runs().length, '맞은 줄이 남음'); const m = g.move(); assert(m, '막힌 판'); if ((w -= 1 / 60) < 0) { w = .8; g.swipe(...m) } } }
+  assert(g.score > 5000);
+  const f = new A.Fly(s * 7919); let p = 0; while (f.t < 75 && !f.dead) { f.step(1 / 60); f.ev = []; if (Math.floor(f.t * 5) !== p) { p = Math.floor(f.t * 5); f.auto() } assert(f.foe.length < 60 && f.item.length < 80 && f.hp <= 3 && Math.abs(f.x) < 2.3) } assert(f.t > 8);
+}
+console.log('손맛 게임 검사 통과');

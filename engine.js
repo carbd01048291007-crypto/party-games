@@ -7,7 +7,7 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const ANTE = 2, LIAR = 5, HORSE = 10, MAX = 6;
 const BOX = [-4, -2, 0, 2, 4, 7, 12];
 const DEER = ['루돌프', '번개', '눈송이', '방울이'];
-const MIN = { liar: 3, auction: 2, race: 2, sutda: 2, ladder: 2, draw: 2, yut: 2, bomb: 2, wheel: 2, indian: 2, mugung: 2, sketch: 2, bingo: 2 };
+const MIN = { liar: 3, auction: 2, race: 2, sutda: 2, ladder: 2, draw: 2, yut: 2, bomb: 2, wheel: 2, indian: 2, mugung: 2, sketch: 2, bingo: 2, pang: 2, fly: 2 };
 const LADDER = { 2: [10, -10], 3: [10, 0, -10], 4: [15, 5, -5, -15], 5: [15, 5, 0, -5, -15], 6: [15, 10, 5, -5, -10, -15] }, ROWS = 12;
 // 뽑기판 100장: 1등 1, 2등 4, 3등 10, 선물 5, 폭탄 8, 나머지 꽝
 const TICKETS = [['1', 1], ['2', 4], ['3', 10], ['gift', 5], ['bomb', 8], ['x', 72]].flatMap(([k, n]) => Array(n).fill(k));
@@ -301,9 +301,21 @@ function bingoCall(S, G, i, n, now) {
 }
 function bingoBest(G, i) { const c = G.cards[i], v = n => { const k = c.indexOf(n); return BLINES.filter(l => l.includes(k)).reduce((s, l) => s + 4 ** l.filter(q => G.called.includes(c[q])).length, 0) }; return c.filter(n => !G.called.includes(n)).map(n => [v(n) + E.rnd(), n]).sort((a, b) => b[0] - a[0])[0][1] }
 
+/* ---------- 손맛 대결(선물 팡팡·산타 하늘길): 각자 핸드폰에서 동시에 하고 점수만 모은다 ---------- */
+const ARC = { pang: 60000, fly: 75000 };
+function arcTick(S, G, now) { if (G.st === 'ready') { G.st = 'play'; G.until = now + ARC[G.type] } else if (G.st === 'play') { G.st = 'over'; G.until = now + 3000 } else arcEnd(S, G) }
+function arcAct(S, G, i, a, now) {
+  if (a.t !== 'sc' || a.id !== G.id || G.out[i] || !['play', 'over'].includes(G.st) || !Number.isInteger(a.v) || a.v < 0 || a.v > 3e6) return false; G.sc[i] = Math.max(G.sc[i], a.v);
+  if (!a.end) return 'soft'; G.out[i] = true; if (G.seats.every(j => G.out[j] || !S.players[j].on)) arcEnd(S, G); return true;
+}
+function arcEnd(S, G) {
+  const m = Math.max(...G.seats.map(i => G.sc[i])), w = G.win = G.seats.filter(i => G.sc[i] === m), all = G.pot; w.forEach((i, k) => { S.players[i].chips += Math.floor(all / w.length) + (k < all % w.length ? 1 : 0); if (m) tally(G, i, 'ace') }); G.pot = 0;
+  finish(S, `${w.map(i => S.players[i].name).join(', ')} 1등!`, `${m.toLocaleString('ko-KR')}점으로 칩 ${all}개를 ${w.length > 1 ? '나눠 ' : ''}가져갔어요.`);
+}
+
 /* ---------- 마지막 시상식 ---------- */
 const tally = (G, i, k, n = 1) => { const c = G.cnt = G.cnt || {}; (c[i] = c[i] || {})[k] = (c[i][k] || 0) + n };
-const AW = [['best', '대박왕'], ['brave', '배짱왕'], ['win', '승리왕'], ['boom', '폭탄왕'], ['eat', '사냥왕'], ['fast', '번개왕'], ['art', '그림왕'], ['mis', '미션왕'], ['lie', '거짓말왕']];
+const AW = [['best', '대박왕'], ['brave', '배짱왕'], ['win', '승리왕'], ['boom', '폭탄왕'], ['eat', '사냥왕'], ['fast', '번개왕'], ['art', '그림왕'], ['ace', '손맛왕'], ['mis', '미션왕'], ['lie', '거짓말왕']];
 E.awards = S => {
   const st = S.st || {}, played = S.players.map((p, i) => i).filter(i => st[i] && st[i].play), ids = played.length > 1 ? played : S.players.map((p, i) => i), list = [], net = i => S.players[i].chips - S.start;
   for (const [k, n] of AW) { const v = i => (st[i] || {})[k] || 0, m = Math.max(...ids.map(v)), who = ids.filter(i => v(i) === m); if (m > 0 && who.length < 3 && who.length < ids.length && list.length < 5) list.push({ k, n, who, v: m }) }
@@ -372,6 +384,8 @@ E.start = (S, type, now) => {
     ante(S, G, 5); Object.assign(G, { ph: 'sketch', order: S.solo ? [0, 0] : shuffle(seats), idx: 0, cl: 0 }); sketchTurn(S, G, now);
   } else if (type === 'bingo') {
     G.seats = shuffle(seats); ante(S, G, 5); Object.assign(G, { ph: 'bingo', cards: Object.fromEntries(seats.map(i => [i, shuffle(Array.from({ length: 25 }, (_, k) => k + 1))])), called: [], turn: G.seats[0], until: now + (S.players[G.seats[0]].on ? 25000 : 1200) });
+  } else if (ARC[type]) {
+    ante(S, G, 5); Object.assign(G, { ph: 'arc', st: 'ready', seed: 1 + rint(1e9), sc: Object.fromEntries(seats.map(i => [i, 0])), out: {}, until: now + 4200 });
   } else if (type === 'bomb') {
     Object.assign(G, { turn: seats[rint(seats.length)], booms: 0, passes: 0, hit: {}, pens: shuffle(PENALTY).slice(0, BOOMS) }); bombLight(S, G, now);
   } else if (type === 'wheel') {
@@ -471,6 +485,7 @@ E.act = (S, i, a, now) => {
     if (a.t === 'spin' && G.st === 'ready' && G.turn === i) { wheelSpin(S, G, now); return true }
     if (a.t === 'judge' && G.st === 'mission' && G.turn !== i && G.votes[i] == null && typeof a.v === 'boolean') { G.votes[i] = a.v; if (G.seats.every(j => j === G.turn || G.votes[j] != null || !S.players[j].on)) wheelJudge(S, G, now); return true }
   }
+  if (G.ph === 'arc') return arcAct(S, G, i, a, now);
   if (G.type === 'indian' && a.t === 'ind') return indAct(S, G, i, a.v, now);
   if (G.type === 'sketch' && G.ph === 'sketch') return sketchAct(S, G, i, a, now);
   if (G.type === 'bingo' && a.t === 'call' && G.ph === 'bingo') return bingoCall(S, G, i, a.v, now);
@@ -487,6 +502,7 @@ E.tick = (S, now) => {
   if (G.type === 'bomb') bombTick(S, G, now);
   else if (G.type === 'award') { G.st = 'show'; G.until = 0 }
   else if (G.type === 'indian') { const o = indOpts(S, G, G.turn); indAct(S, G, G.turn, o.check ? 'call' : 'die', now) }
+  else if (G.ph === 'arc') arcTick(S, G, now);
   else if (G.type === 'mugung') mugTick(S, G, now);
   else if (G.type === 'sketch') { if (G.st === 'draw') { G.st = 'show'; G.until = now + 5000 } else { G.idx++; sketchTurn(S, G, now) } }
   else if (G.type === 'bingo') bingoCall(S, G, G.turn, bingoBest(G, G.turn), now);
@@ -546,6 +562,8 @@ E.view = (S, me, now) => {
     Object.assign(g, { st: G.st, k: G.k, pos: G.pos, hit: G.hit, dur: G.dur, pot: G.pot, goal: GOAL, win: G.win });
   } else if (G.type === 'sketch') {
     const see = done || G.st === 'show' || me === G.turn; Object.assign(g, { st: G.st, turn: G.turn, idx: G.idx, rounds: G.order.length, ink: done ? '' : G.ink, cl: G.cl, log: G.log, ok: G.ok, len: G.word.length, word: see ? G.word : null, swap: me === G.turn && G.swap, pot: G.pot, win: G.win });
+  } else if (ARC[G.type]) {
+    Object.assign(g, { st: G.st, seed: G.seed, pot: G.pot, sc: G.sc, out: G.out, win: G.win });
   } else if (G.type === 'bingo') {
     Object.assign(g, { turn: G.turn, by: G.by, called: G.called, pot: G.pot, need: BNEED, lines: Object.fromEntries(G.seats.map(i => [i, bLines(G, i)])), card: mine ? G.cards[me] : null, cards: done ? G.cards : null, win: G.win });
   } else if (G.type === 'bomb') { // 언제 터질지는 아무에게도 알리지 않는다
@@ -578,6 +596,10 @@ E.bot = (S, i, now) => {
   if (g.type === 'mugung' && g.ph === 'mug') return g.st === 'green' ? { t: 'run', v: 8 + rint(15), k: g.k } : g.st === 'red' && !g.hit.includes(i) && E.rnd() < .035 ? { t: 'caught', k: g.k } : null;
   if (g.type === 'sketch' && g.st === 'draw' && g.turn !== i && g.ink.length > 60) return E.rnd() < .5 ? null : { t: 'say', v: E.rnd() < .14 ? S.G.word : PICS[rint(PICS.length)] };
   if (g.type === 'bingo' && g.ph === 'bingo' && g.turn === i) return { t: 'call', v: bingoBest(S.G, i) };
+  if (g.ph === 'arc') { // 연습 상대의 점수는 사람이 하는 만큼 천천히 오른다
+    if (g.st !== 'play' || g.out[i]) return null; const u = 1 - g.left / ARC[g.type], q = (g.seed * (i * 7 + 3) % 997) / 997, fly = g.type === 'fly', die = fly ? .35 + q * .62 : 2, top = fly ? 28000 : 16000 + q * 20000;
+    return { t: 'sc', id: g.id, v: Math.max(g.sc[i], Math.round(top * (fly ? Math.min(u, die) ** 1.35 : u) * (.9 + E.rnd() * .1) / 10) * 10), end: u >= die };
+  }
   if (g.type === 'bomb' && g.to && g.ready) return { t: 'pass', v: g.to[rint(g.to.length)] };
   if (g.type === 'wheel' && g.ph === 'wheel') { if (g.st === 'ready' && g.turn === i) return { t: 'spin' }; if (g.st === 'mission' && g.turn !== i && g.myVote == null) return { t: 'judge', v: E.rnd() < .8 } }
   if (g.type === 'sutda' && g.opts) {
@@ -591,6 +613,6 @@ E.bot = (S, i, now) => {
   }
   return null;
 };
-Object.assign(E, { hand, winners, isRedo, DECK, DEER, BOX, ANTE, LIAR, HORSE, YUT, YUT_BET, WHEEL, yutPath, BLINES, AW, INK_MAX });
+Object.assign(E, { hand, winners, isRedo, DECK, DEER, BOX, ANTE, LIAR, HORSE, YUT, YUT_BET, WHEEL, yutPath, BLINES, AW, INK_MAX, ARC });
 if (typeof module !== 'undefined') module.exports = E; else root.E = E;
 })(this);
