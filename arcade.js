@@ -1,4 +1,4 @@
-// 손맛 게임 두 가지의 규칙. 화면과 분리되어 있어 node로 검사할 수 있다. 같은 씨앗이면 모두 같은 판에서 시작한다.
+// 손맛 게임 다섯 가지의 규칙. 화면과 분리되어 있어 node로 검사할 수 있다. 같은 씨앗이면 모두 같은 판에서 시작한다.
 (function (root) {
 const A = {};
 const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
@@ -47,6 +47,7 @@ A.Pang = class {
     const R = this.runs(); if (!R.length) return false; const make = [], used = new Set(); for (const run of R) if (run.length > 3) { const at = (this.sw || []).find(p => run.some(q => q[0] === p[0] && q[1] === p[1])) || run[run.length >> 1]; if (used.has(at.join())) continue; used.add(at.join()); make.push({ at, k: run.length > 4 ? STAR : BOMB }) }
     this.sw = null; this.clear(R.flat(), make); return true;
   }
+  auto() { if (this.ph === 'idle') this.swipe(...this.move()) }
   step(dt) {
     this.t += dt; if (this.fever > 0) this.fever -= dt; if (this.ph === 'idle') { this.idle += dt; this.ct -= dt; if (this.ct <= 0) this.combo = 0 }
     if (this.ph === 'swap') {
@@ -95,6 +96,81 @@ A.Fly = class {
     let best = 1e9, bx = 0; for (let x = -2; x <= 2; x += .5) { let c = Math.abs(x - this.x) * .5; for (const f of this.foe) if (Math.abs(f.x - x) < .75 && f.y > -.4 && f.y < 7) c += f.hp * 2 / Math.max(.5, f.y) + (f.y < 2 ? 40 : 0); for (const o of this.rock) if (Math.abs(o.x - x) < .95 && o.y > -1) c += 60; if (c < best) best = c, bx = x } this.tx = bx;
   }
 };
-Object.assign(A, { N, FAR, HP });
+/* ---------- 루돌프 달리기: 뛰고 숙이며 장애물을 넘는다. 길은 거리로 정해져 모두 같다 ---------- */
+const OB = [{ w: .4, h: .82 }, { w: .36, h: 1 }, { w: .42, h: 2.4 }, { w: .55, lo: 1.02 }]; // 선물, 눈사람, 높은 선물 탑, 고드름 문
+A.Run = class {
+  constructor(seed, score = 0) { this.r = rng(seed); this.base = score; this.t = this.dist = this.pts = this.y = this.vy = this.jumps = this.inv = this.pow = this.combo = this.uid = this.n = 0; this.hp = 3; this.slide = this.dead = false; this.ob = []; this.item = []; this.ev = []; this.next = 11; this.powAt = 75; this.heartAt = 150 }
+  get v0() { return Math.min(8.4, 5.4 + this.dist * .006) }
+  get v() { return this.v0 * (this.pow > 0 ? 1.6 : 1) }
+  get score() { return this.base + Math.floor(this.dist) * 10 + this.pts }
+  get up() { return this.y > 0 || this.vy > 0 }
+  star(x, y, k = 'star') { this.item.push({ id: ++this.uid, k, x, y }) }
+  course() {
+    const x = this.next, v = Math.min(8.4, 5.4 + x * .006), q = this.r(), hard = Math.min(1, x / 420), put = (k, d = 0) => this.ob.push({ id: ++this.uid, k, x: x + d }), arc = (h, n, s) => { for (let i = 0; i < n; i++) { const u = (i / (n - 1) - .5) * 2; this.star(x + u * s, .55 + h * (1 - u * u)) } }; let rest = 1.12 - hard * .2 + this.r() * (.6 - hard * .25); this.n++;
+    if (this.n > 5 && q < .24) { put(2); arc(2.9, 7, v * .42); rest += .5 } else if (q < .5) { put(3); for (let i = -2; i < 3; i++) this.star(x + i * .75, .38) } else if (this.n > 3 && q < .68) { put(this.r() < .5 ? 1 : 0); put(this.r() < .5 ? 1 : 0, .95); arc(1.8, 5, v * .3); rest += .1 } else { put(q < .84 ? 0 : 1); arc(1.7, 5, v * .27) }
+    this.next += rest * v; const mid = x + rest * v * .5 + .3, z = this.r(); if (x > this.powAt) { this.powAt = x + 105; this.star(mid, 1.3, 'pow') } else if (x > this.heartAt) { this.heartAt = x + 150; this.star(mid, 1.5, 'heart') } else if (z < .5) for (let i = -1; i < 2; i++) this.star(mid + i * .7, z < .25 ? .5 : 1.7);
+  }
+  jump() { if (this.dead || this.jumps > 1) return; this.vy = this.jumps ? 11.4 : 12.4; this.jumps++; this.slide = false; this.y = Math.max(.01, this.y); this.ev.push({ t: 'jump', n: this.jumps }) }
+  duck(on) { if (on && !this.slide && !this.dead) { if (this.up) this.vy = Math.min(this.vy, -17); this.ev.push({ t: 'slide' }) } this.slide = on }
+  step(dt) {
+    if (this.dead) return; const v = this.v; this.t += dt; this.dist += v * dt; this.inv = Math.max(0, this.inv - dt); if (this.pow > 0 && (this.pow -= dt) <= 0) this.inv = 1;
+    while (this.next < this.dist + 24) this.course(); if (this.up) { this.vy -= 36 * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = this.vy = this.jumps = 0; this.ev.push({ t: 'land' }) } }
+    const low = this.slide && !this.up, top = this.y + (low ? .72 : 1.3);
+    for (const o of this.ob) { const d = o.x - this.dist, f = OB[o.k]; if (!o.gone && Math.abs(d) < f.w + .26 && (f.lo ? top > f.lo + .06 : this.y < f.h - .14)) { if (this.pow > 0) { o.gone = 1; this.pts += 200; this.ev.push({ t: 'smash', x: d, y: f.lo ? 1.6 : f.h / 2, k: o.k }) } else this.hurt() } if (!o.by && d < -.8) { o.by = 1; if (!o.gone && !o.hit) { this.combo++; const g = 100 + Math.min(this.combo, 20) * 10; this.pts += g; this.ev.push({ t: 'over', n: this.combo, v: g }) } } }
+    const cy = this.y + (low ? .35 : .65); for (const i of this.item) { const d = i.x - this.dist, e = Math.hypot(d, i.y - cy); if (this.pow > 0 && e < 3.6) { i.x -= d * dt * 11; i.y += (cy - i.y) * dt * 11 } if (e < .72) { i.got = 1; if (i.k === 'star') { this.pts += 50; this.ev.push({ t: 'star', x: d, y: i.y }) } else if (i.k === 'pow') { this.pow = 4.5; this.ev.push({ t: 'pow' }) } else { if (this.hp < 3) this.hp++; else this.pts += 500; this.ev.push({ t: 'heart' }) } } }
+    this.ob = this.ob.filter(o => !o.gone && o.x > this.dist - 9); this.item = this.item.filter(i => !i.got && i.x > this.dist - 9);
+  }
+  hurt() { if (this.inv > 0 || this.dead) return; this.hp--; this.inv = 1.5; this.combo = 0; for (const o of this.ob) if (Math.abs(o.x - this.dist) < 1) o.hit = 1; this.ev.push({ t: 'hurt' }); if (this.hp <= 0) { this.dead = true; this.ev.push({ t: 'dead' }) } }
+  auto() { const o = this.ob.find(o => o.x > this.dist - .8), v = this.v, d = o ? o.x - this.dist : 99, hi = o && o.k === 3 && d < v * .4 + .5; if (this.slide !== !!hi) this.duck(!!hi); if (!o || hi || o.k === 3) return; if (o.k === 2) { if (!this.up ? d < v * .62 : this.jumps === 1 && this.vy < 4) this.jump() } else if (!this.up && d < v * .33) this.jump() }
+};
+
+/* ---------- 선물 배달차: 차선을 바꿔 앞차를 추월한다. 부딪히면 잠깐 느려질 뿐 끝나지 않는다 ---------- */
+const ROAD = 46;
+A.Car = class {
+  constructor(seed, score = 0) { this.r = rng(seed); this.base = score; this.t = this.dist = this.pts = this.rel = this.n = this.combo = this.gauge = this.boost = this.stun = this.inv = this.uid = 0; this.x = this.l = 1; this.gap = 1; this.row = 4; this.car = []; this.item = []; this.ev = []; this.v = 13 }
+  get score() { return this.base + Math.floor(this.dist) * 10 + this.pts }
+  line() { // 줄마다 지나갈 차선이 하나는 있고, 그 차선은 옆으로 한 칸씩만 옮겨 간다
+    const n = ++this.n, g = this.gap = Math.max(0, Math.min(3, this.gap + Math.floor(this.r() * 3) - 1)), full = Math.min(.8, .38 + n * .007), got = []; for (let l = 0; l < 4; l++) { const q = this.r(), k = Math.floor(this.r() * 4); if (l !== g && q < full) got.push({ id: ++this.uid, l, x: l, y: ROAD, k, to: l }) } const z = this.r(), w = this.r();
+    if (!got.length) { const l = g > 1 ? g - 1 : g + 1; got.push({ id: ++this.uid, l, x: l, y: ROAD, k: n % 4, to: l }) } if (n > 10 && z < .3) for (const c of got) { const to = [c.l - 1, c.l + 1].find(l => l >= 0 && l < 4 && l !== g && !got.some(d => d.l === l)); if (to != null) { c.to = to; break } } this.car.push(...got); if (w < .5) this.item.push({ id: ++this.uid, x: g, y: ROAD + (w < .25 ? 0 : 3.6) });
+  }
+  go(d) { const l = Math.max(0, Math.min(3, this.l + d)); if (l === this.l || this.stun > .45) return; this.l = l; this.ev.push({ t: 'lane', d }) }
+  fill(g) { if (this.boost > 0) return; this.gauge += g; if (this.gauge >= 1) { this.gauge = 0; this.boost = 3.6; this.ev.push({ t: 'boost' }) } }
+  step(dt) {
+    this.t += dt; const want = this.stun > 0 ? 4 : 13 + Math.min(this.t, 60) * .11 + (this.boost > 0 ? 11 : 0); this.v += (want - this.v) * Math.min(1, dt * (this.stun > 0 ? 9 : 3)); const u = this.v - 6; this.dist += this.v * dt; this.rel += u * dt; this.stun = Math.max(0, this.stun - dt); this.inv = Math.max(0, this.inv - dt); if (this.boost > 0 && (this.boost -= dt) <= 0) this.inv = 1.1;
+    this.x += Math.max(-9 * dt, Math.min(9 * dt, this.l - this.x)); while (this.rel >= this.row) { this.line(); this.row += Math.max(8, 10.5 - this.n * .04) }
+    for (const c of this.car) {
+      c.y -= u * dt; if (c.fly) { c.fly += dt; continue } if (c.to !== c.l && c.y < 19) c.x += Math.max(-2.4 * dt, Math.min(2.4 * dt, c.to - c.x)); const d = Math.abs(c.x - this.x); if (d < .45 && c.y < 8 && c.y > 1.6) c.near = 1;
+      if (d < .62 && Math.abs(c.y) < 1.75) { if (this.boost > 0) { c.fly = .01; c.dir = Math.sign(c.x - this.x) || 1; this.pts += 300; this.ev.push({ t: 'smash', x: c.x, y: c.y, k: c.k }) } else if (!this.inv) { c.fly = .01; c.dir = Math.sign(c.x - this.x) || 1; this.stun = .85; this.inv = 1.9; this.combo = 0; this.gauge *= .5; this.ev.push({ t: 'crash', x: c.x, y: c.y }) } }
+      if (!c.by && c.y < -1.8) { c.by = 1; this.combo++; const g = (c.near ? 300 : 100) + Math.min(this.combo, 30) * 10; this.pts += g; this.ev.push({ t: c.near ? 'near' : 'pass', x: c.x, y: c.y, v: g, n: this.combo }); this.fill(c.near ? .13 : .055) }
+    }
+    for (const i of this.item) { i.y -= this.v * dt * .55 + u * dt * .45; if (Math.abs(i.x - this.x) < .6 && Math.abs(i.y) < 1.3) { i.got = 1; this.pts += 200; this.ev.push({ t: 'gift', x: i.x, y: i.y }); this.fill(.1) } }
+    this.car = this.car.filter(c => c.y > -9 && !(c.fly > 1.4)); this.item = this.item.filter(i => !i.got && i.y > -5);
+  }
+  auto() { if (Math.abs(this.l - this.x) > .05) return; const see = l => Math.min(99, ...this.car.filter(c => !c.fly && (Math.abs(c.x - l) < .7 || (c.to === l && c.y < 22)) && c.y > -2.2).map(c => c.y)); let best = see(this.l) + 2, b = 0; for (const d of [-1, 1]) { const l = this.l + d; if (l < 0 || l > 3 || see(l) < 3.4) continue; const q = see(l) + (this.item.some(i => i.x === l && i.y < 20 && i.y > 2) ? 4 : 0); if (q > best) best = q, b = d } if (b) this.go(b) }
+};
+
+/* ---------- 선물 짝 맞추기: 같은 그림 두 개를 두 번 이하로 꺾어 잇는다 ---------- */
+const PC = 6, PR = 8, PK = 12;
+A.Pair = class {
+  constructor(seed, score = 0) { this.r = rng(seed); this.score = score; this.t = this.combo = this.ct = this.idle = this.uid = this.lv = 0; this.sel = null; this.ev = []; this.fx = []; this.fill() }
+  mix(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.r() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a }
+  lay(ks, at) { let n = 0; do { this.b = Array.from({ length: PC }, () => Array(PR).fill(null)); this.mix(ks); at.forEach(([c, r], i) => { this.b[c][r] = { id: ++this.uid, k: ks[i], born: this.t + (c + r) * .035 } }) } while (!this.move() && ++n < 60) }
+  fill() { this.lay(Array.from({ length: PC * PR }, (_, i) => i % PK), Array.from({ length: PC * PR }, (_, i) => [i % PC, Math.floor(i / PC)])) }
+  k(c, r) { const t = c >= 0 && c < PC && r >= 0 && r < PR && this.b[c][r]; return t ? t.k : -1 }
+  path([a, b], [c, d]) { // 가장 짧은 길. 판 바깥으로 한 칸 돌아가도 된다
+    const open = (x, y) => (x === a && y === b) || (x === c && y === d) || this.k(x, y) < 0, run = (x, y, z, w) => { const dx = Math.sign(z - x), dy = Math.sign(w - y); for (;;) { if (!open(x, y)) return false; if (x === z && y === w) return true; x += dx; y += dy } }; let best = null, bl = 1e9;
+    const go = (...p) => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.abs(p[i][0] - p[i - 1][0]) + Math.abs(p[i][1] - p[i - 1][1]); if (l >= bl) return; for (let i = 1; i < p.length; i++) if (!run(...p[i - 1], ...p[i])) return; bl = l; best = p.filter((q, i) => !i || q[0] !== p[i - 1][0] || q[1] !== p[i - 1][1]) };
+    for (let x = -1; x <= PC; x++) go([a, b], [x, b], [x, d], [c, d]); for (let y = -1; y <= PR; y++) go([a, b], [a, y], [c, y], [c, d]); return best;
+  }
+  move() { const by = {}; for (let c = 0; c < PC; c++) for (let r = 0; r < PR; r++) { const k = this.k(c, r); if (k < 0) continue; for (const p of by[k] || []) if (this.path(p, [c, r])) return [p, [c, r]]; (by[k] = by[k] || []).push([c, r]) } return null }
+  tap(c, r) {
+    const k = this.k(c, r), s = this.sel; if (k < 0) return; this.idle = 0; if (s && s[0] === c && s[1] === r) { this.sel = null; this.ev.push({ t: 'sel' }); return } if (!s || this.k(...s) !== k) { this.sel = [c, r]; this.ev.push({ t: 'sel' }); return }
+    const p = this.path(s, [c, r]); if (!p) { this.sel = [c, r]; this.ev.push({ t: 'miss', x: c, y: r }); return } this.sel = null; this.b[s[0]][s[1]] = this.b[c][r] = null; this.combo++; this.ct = 3.6; const v = 200 + Math.min(this.combo - 1, 15) * 20; this.score += v; this.fx.push({ p, k, t: 0 }); this.ev.push({ t: 'link', x: c, y: r, x0: s[0], y0: s[1], k, v, n: this.combo });
+    const left = []; this.b.forEach((a, x) => a.forEach((t, y) => t && left.push([x, y]))); if (!left.length) { this.lv++; this.score += 3000; this.ev.push({ t: 'clear' }); this.fill() } else if (!this.move()) { this.lay(left.map(q => this.k(...q)), left); this.ev.push({ t: 'mix' }) }
+  }
+  step(dt) { this.t += dt; this.idle += dt; if (this.combo && (this.ct -= dt) <= 0) this.combo = 0; for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < .42) }
+  auto() { const m = this.move(); if (m) { this.sel = null; this.tap(...m[0]); this.tap(...m[1]) } }
+};
+Object.assign(A, { N, FAR, HP, OB, ROAD, PC, PR, PK });
 if (typeof module !== 'undefined') module.exports = A; else root.Arc = A;
 })(this);

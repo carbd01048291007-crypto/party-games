@@ -7,7 +7,7 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const ANTE = 2, LIAR = 5, HORSE = 10, MAX = 6;
 const BOX = [-4, -2, 0, 2, 4, 7, 12];
 const DEER = ['루돌프', '번개', '눈송이', '방울이'];
-const MIN = { liar: 3, auction: 2, race: 2, sutda: 2, ladder: 2, draw: 2, yut: 2, bomb: 2, wheel: 2, indian: 2, mugung: 2, sketch: 2, bingo: 2, pang: 2, fly: 2 };
+const MIN = { liar: 3, auction: 2, race: 2, sutda: 2, ladder: 2, draw: 2, yut: 2, bomb: 2, wheel: 2, indian: 2, mugung: 2, sketch: 2, bingo: 2, pang: 2, fly: 2, run: 2, car: 2, pair: 2 };
 const LADDER = { 2: [10, -10], 3: [10, 0, -10], 4: [15, 5, -5, -15], 5: [15, 5, 0, -5, -15], 6: [15, 10, 5, -5, -10, -15] }, ROWS = 12;
 // 뽑기판 100장: 1등 1, 2등 4, 3등 10, 선물 5, 폭탄 8, 나머지 꽝
 const TICKETS = [['1', 1], ['2', 4], ['3', 10], ['gift', 5], ['bomb', 8], ['x', 72]].flatMap(([k, n]) => Array(n).fill(k));
@@ -301,8 +301,9 @@ function bingoCall(S, G, i, n, now) {
 }
 function bingoBest(G, i) { const c = G.cards[i], v = n => { const k = c.indexOf(n); return BLINES.filter(l => l.includes(k)).reduce((s, l) => s + 4 ** l.filter(q => G.called.includes(c[q])).length, 0) }; return c.filter(n => !G.called.includes(n)).map(n => [v(n) + E.rnd(), n]).sort((a, b) => b[0] - a[0])[0][1] }
 
-/* ---------- 손맛 대결(선물 팡팡·산타 하늘길): 각자 핸드폰에서 동시에 하고 점수만 모은다 ---------- */
-const ARC = { pang: 60000, fly: 75000 };
+/* ---------- 손맛 대결 다섯 가지: 각자 핸드폰에서 동시에 하고 점수만 모은다 ---------- */
+const ARC = { pang: 60000, fly: 75000, run: 75000, car: 60000, pair: 75000 };
+const BOTS = { pang: [16000, 20000, 1], fly: [28000, 0, 1.35, 1], run: [34000, 0, 1.15, 1], car: [34000, 26000, 1.5], pair: [8000, 6500, 1] }; // 연습 상대: 기본 점수, 차이, 오르는 모양, 중간에 끝날 수 있는지
 function arcTick(S, G, now) { if (G.st === 'ready') { G.st = 'play'; G.until = now + ARC[G.type] } else if (G.st === 'play') { G.st = 'over'; G.until = now + 3000 } else arcEnd(S, G) }
 function arcAct(S, G, i, a, now) {
   if (a.t !== 'sc' || a.id !== G.id || G.out[i] || !['play', 'over'].includes(G.st) || !Number.isInteger(a.v) || a.v < 0 || a.v > 3e6) return false; G.sc[i] = Math.max(G.sc[i], a.v);
@@ -597,8 +598,8 @@ E.bot = (S, i, now) => {
   if (g.type === 'sketch' && g.st === 'draw' && g.turn !== i && g.ink.length > 60) return E.rnd() < .5 ? null : { t: 'say', v: E.rnd() < .14 ? S.G.word : PICS[rint(PICS.length)] };
   if (g.type === 'bingo' && g.ph === 'bingo' && g.turn === i) return { t: 'call', v: bingoBest(S.G, i) };
   if (g.ph === 'arc') { // 연습 상대의 점수는 사람이 하는 만큼 천천히 오른다
-    if (g.st !== 'play' || g.out[i]) return null; const u = 1 - g.left / ARC[g.type], q = (g.seed * (i * 7 + 3) % 997) / 997, fly = g.type === 'fly', die = fly ? .35 + q * .62 : 2, top = fly ? 28000 : 16000 + q * 20000;
-    return { t: 'sc', id: g.id, v: Math.max(g.sc[i], Math.round(top * (fly ? Math.min(u, die) ** 1.35 : u) * (.9 + E.rnd() * .1) / 10) * 10), end: u >= die };
+    if (g.st !== 'play' || g.out[i]) return null; const u = 1 - g.left / ARC[g.type], q = (g.seed * (i * 7 + 3) % 997) / 997, [lo, more, pw, mort] = BOTS[g.type], die = mort ? .35 + q * .62 : 2, top = lo + q * more;
+    return { t: 'sc', id: g.id, v: Math.max(g.sc[i], Math.round(top * Math.min(u, die) ** pw * (.9 + E.rnd() * .1) / 10) * 10), end: u >= die };
   }
   if (g.type === 'bomb' && g.to && g.ready) return { t: 'pass', v: g.to[rint(g.to.length)] };
   if (g.type === 'wheel' && g.ph === 'wheel') { if (g.st === 'ready' && g.turn === i) return { t: 'spin' }; if (g.st === 'mission' && g.turn !== i && g.myVote == null) return { t: 'judge', v: E.rnd() < .8 } }

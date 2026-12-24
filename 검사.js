@@ -24,12 +24,12 @@ assert.equal(P(-1, 5), '1,2,3,4,5'); assert.equal(P(5, 3), '20,21,22'); assert.e
 assert.equal(P(21, 5), '22,23,24,15,16'); assert.equal(P(26, 4), '22,27,28,0'); assert.equal(P(19, 1), '0'); assert.equal(P(19, 3), '0,99'); assert.equal(P(0, 1), '99'); assert.equal(P(1, -1), '0'); assert.equal(P(15, -1, [21, 22, 23, 24]), '24'); assert.equal(P(-1, -1), '');
 
 let seed = +process.argv[2] || 7; E.rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 };
-const ri = n => Math.floor(E.rnd() * n), stat = { liar: 0, auction: 0, race: 0, sutda: 0, ladder: 0, draw: 0, yut: 0, bomb: 0, wheel: 0, indian: 0, mugung: 0, sketch: 0, bingo: 0, pang: 0, fly: 0, award: 0, eat: 0, redo: 0, allin: 0, bust: 0, show: 0 };
+const ri = n => Math.floor(E.rnd() * n), stat = { liar: 0, auction: 0, race: 0, sutda: 0, ladder: 0, draw: 0, yut: 0, bomb: 0, wheel: 0, indian: 0, mugung: 0, sketch: 0, bingo: 0, pang: 0, fly: 0, run: 0, car: 0, pair: 0, award: 0, eat: 0, redo: 0, allin: 0, bust: 0, show: 0 };
 for (let t = 0; t < 400; t++) {
   const n = 2 + ri(5), S = E.create(); let now = 1;
   for (let i = 0; i < n; i++) assert.equal(E.join(S, 'id' + i, 'p' + i), i);
   for (let k = 0; k < 25; k++) {
-    const type = ['liar', 'auction', 'race', 'sutda', 'sutda', 'ladder', 'draw', 'yut', 'bomb', 'wheel', 'indian', 'mugung', 'sketch', 'bingo', 'pang', 'fly'][ri(16)];
+    const type = ['liar', 'auction', 'race', 'sutda', 'sutda', 'ladder', 'draw', 'yut', 'bomb', 'wheel', 'indian', 'mugung', 'sketch', 'bingo', 'pang', 'fly', 'run', 'car', 'pair'][ri(19)];
     if (!E.act(S, 0, { t: 'start', g: type }, now)) continue;
     stat[type]++;
     for (let step = 0; S.G.ph !== 'result'; step++) {
@@ -46,7 +46,7 @@ for (let t = 0; t < 400; t++) {
       }
       if (type === 'draw') for (let i = 0; i < n; i++) { const g = E.view(S, i, now).G; assert(!g.box && Object.keys(g.open).length === G.count); assert.equal(S.players.reduce((s, p) => s + p.chips, 0) + G.pot, n * 100) }
       if (type === 'ladder' && G.ph === 'pick') assert(!E.view(S, 0, now).G.rungs);
-      if (['yut', 'wheel', 'indian', 'mugung', 'sketch', 'bingo', 'pang', 'fly'].includes(type)) assert.equal(S.players.reduce((s, p) => s + p.chips, 0) + (type === 'indian' ? E.view(S, 0, now).G.pot : G.pot), n * 100, type + ' 모은 칩');
+      if (['yut', 'wheel', 'indian', 'mugung', 'sketch', 'bingo', 'pang', 'fly', 'run', 'car', 'pair'].includes(type)) assert.equal(S.players.reduce((s, p) => s + p.chips, 0) + (type === 'indian' ? E.view(S, 0, now).G.pot : G.pot), n * 100, type + ' 모은 칩');
       if (['indian', 'sketch', 'bingo'].includes(type)) for (let i = 0; i < n; i++) { const g = E.view(S, i, now).G; if (type === 'indian' && G.seats.includes(i)) assert(g.cards[i] === 0); if (type === 'sketch' && G.st === 'draw' && i !== G.turn) assert(g.word === null && !JSON.stringify(g).includes('"' + G.word + '"')); if (type === 'bingo') assert(g.cards === null) }
       if (type === 'bomb') for (let i = 0; i < n; i++) { const g = E.view(S, i, now).G; assert(g.left === undefined && g.at === undefined && g.until === undefined && g.pens === undefined) }
       if (type === 'yut') { for (const j of G.seats) for (const q of G.seats) if (j !== q) for (const a of G.pos[j]) if (a.n >= 0 && a.n < 99) assert(!G.pos[q].some(b => b.n === a.n), '다른 사람 말이 한 칸에') ; if (G.walk && G.walk.ate.length && G.st === 'walk') stat.eat++ }
@@ -89,7 +89,7 @@ for (let t = 0; t < 400; t++) {
 const wins = {}, steps = []; let yms = 0;
 for (let t = 0; t < 400; t++) {
   const S = E.create(); S.solo = true; for (let i = 0; i < 4; i++) E.join(S, 'b' + i, 'b' + i);
-  for (const type of ['auction', 'race', 'ladder', 'draw', 'yut', 'bomb', 'wheel', 'indian', 'mugung', 'sketch', 'bingo', 'pang', 'fly', 'sutda', 'sutda', 'sutda']) {
+  for (const type of ['auction', 'race', 'ladder', 'draw', 'yut', 'bomb', 'wheel', 'indian', 'mugung', 'sketch', 'bingo', 'pang', 'fly', 'run', 'car', 'pair', 'sutda', 'sutda', 'sutda']) {
     let now = 1; if (!E.start(S, type, now)) continue;
     for (let k = 0; S.G.ph !== 'result'; k++) {
       assert(k < 1500, '연습 상대 멈춤 ' + type); let did = false; if (type === 'yut') steps.push(0); if (type === 'bomb') { now += 900; if (now >= S.G.until) { E.tick(S, now); continue } }
@@ -111,5 +111,12 @@ for (let s = 1; s <= 40; s++) {
   for (let t = 0, w = 0; t < 60; t += 1 / 60) { g.step(1 / 60); g.ev = []; assert(g.score >= last); last = g.score; for (const a of g.b) assert(a.length === 7 && a.every(x => x.k >= 0 && x.k < 8)); if (ri(20) === 0) g.swipe(ri(7), ri(7), ...[[1, 0], [0, 1], [-1, 0], [0, -1]][ri(4)]); if (ri(30) === 0) g.tap(ri(7), ri(7)); if (g.ph === 'idle') { assert(!g.runs().length, '맞은 줄이 남음'); const m = g.move(); assert(m, '막힌 판'); if ((w -= 1 / 60) < 0) { w = .8; g.swipe(...m) } } }
   assert(g.score > 5000);
   const f = new A.Fly(s * 7919); let p = 0; while (f.t < 75 && !f.dead) { f.step(1 / 60); f.ev = []; if (Math.floor(f.t * 5) !== p) { p = Math.floor(f.t * 5); f.auto() } assert(f.foe.length < 60 && f.item.length < 80 && f.hp <= 3 && Math.abs(f.x) < 2.3) } assert(f.t > 8);
+}
+// 달리기: 코스가 같고 끝까지 갈 만한지, 배달차: 줄마다 빈 차선이 있는지, 짝 맞추기: 막히지 않고 이은 길이 규칙에 맞는지
+for (let s = 1; s <= 40; s++) {
+  const a = new A.Run(s * 7919), b = new A.Run(s * 7919), way = []; b.pow = 5; for (let i = 0; i < 600; i++) { a.step(1 / 60); b.step(1 / 60); b.hp = a.hp = 3 } while (a.next < 200) a.course(); while (b.next < 200) b.course(); const last = g => g.ob.filter(o => o.x > 100 && o.x < 190).map(o => o.k + ':' + o.x.toFixed(4)).join(); assert.equal(last(a), last(b), '달리기 길이 다름');
+  const f = new A.Run(s * 7919); let p = 0; while (f.t < 75 && !f.dead) { const y = f.score; f.step(1 / 60); f.ev = []; assert(f.score >= y); if (f.t - p > .06) { p = f.t; f.auto() } assert(f.ob.length < 40 && f.item.length < 90 && f.y >= 0 && f.y < 4.6 && f.hp <= 3) } assert(f.t > 12);
+  const c = new A.Car(s * 7919); p = 0; while (c.t < 60) { const y = c.score; c.step(1 / 60); c.ev = []; assert(c.score >= y && c.car.length < 40 && c.x > -.01 && c.x < 3.01); const top = c.car.filter(q => q.y > 44); assert(new Set(top.map(q => q.l)).size < 4, '막힌 줄'); if (c.t - p > .15) { p = c.t; ri(12) ? c.auto() : c.go(ri(2) * 2 - 1) } } assert(c.score > 12000);
+  const g = new A.Pair(s * 7919), h = new A.Pair(s * 7919); assert.equal(JSON.stringify(g.b), JSON.stringify(h.b)); for (let i = 0; i < 90; i++) { const cnt = Array(A.PK).fill(0); g.b.flat().forEach(t => t && cnt[t.k]++); assert(cnt.every(n => n % 2 === 0)); const m = g.move(); assert(m, '막힌 짝판'); const w = g.path(...m); assert(w.length < 5 && w.every((q, j) => !j || q[0] === w[j - 1][0] || q[1] === w[j - 1][1])); g.tap(ri(6), ri(8)); g.step(.3); g.ev = []; const y = g.score; g.auto(); assert(g.score > y) } assert(g.lv > 2);
 }
 console.log('손맛 게임 검사 통과');

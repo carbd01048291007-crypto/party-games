@@ -88,7 +88,7 @@ Snd.names = Object.keys(FX);
 const AT = {"slap": [0.3, 0.47], "swish": [0.85, 0.47], "chip0": [1.4, 0.55], "chip1": [2.03, 0.55], "chip2": [2.66, 0.55], "chip3": [3.29, 0.55], "knock": [3.92, 0.5], "fold": [4.5, 0.7], "rip": [5.28, 0.6], "snow": [5.96, 0.45], "hoof": [6.49, 0.45], "bomb": [7.02, 2.45], "tap": [9.55, 0.25], "join": [9.88, 1.4], "start": [11.3599, 1.8], "turn": [13.2399, 1.3], "pop": [14.6199, 0.5], "next": [15.1999, 0.6], "tick": [15.8799, 0.3], "peg": [16.2599, 0.12], "reveal": [16.4599, 2.2], "redo": [18.7399, 1.2], "horn": [20.0199, 2.2], "allin": [22.2999, 1.8], "box": [24.1799, 2.2], "win": [26.4599, 3.2], "lose": [29.7399, 2.0], "yut": [31.8199, 1.9], "hop": [33.7999, 0.35], "tock": [34.2299, 0.3], "drum": [34.6099, 4.2], "n_a4": [38.8899, 0.9], "n_g4": [39.8699, 0.9], "n_e4": [40.8499, 0.9], "halt": [41.8299, 1.4], "draw": [43.3099, 0.8], "step": [44.1899, 0.3]};
 let spr = null, sprOff = 0, getting = false;
 const decode = b => new Promise((ok, no) => { const p = C.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(no) });
-const file = async n => { const r = await fetch('snd/' + n + '.mp3?v=16'); if (!r.ok) throw Error(n); return decode(await r.arrayBuffer()) };
+const file = async n => { const r = await fetch('snd/' + n + '.mp3?v=17'); if (!r.ok) throw Error(n); return decode(await r.arrayBuffer()) };
 function sprite() {
   if (spr || getting) return; getting = true;
   file('sfx').then(b => { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .3) i++; sprOff = i / b.sampleRate - .1; spr = b }).catch(() => { setTimeout(() => getting = false, 8000) }); // 앞의 신호음으로 압축 때 생긴 밀림을 잰다
@@ -107,6 +107,7 @@ const REAL = {
   tock: (t, n = 0) => smp('tock', t, .7 + n * .1, 1 + n * .12),
   step: (t, n = 0) => smp('step', t, 1, 1.5 - .75 * n),
   pang: (t, n = 1) => { const r = 1.0595 ** [0, 2, 4, 5, 7, 9, 11, 12, 14, 16][Math.min(9, n - 1)]; smp('pop', t, .8, r); smp('n_g4', t, .5, r) }, coin: t => smp('chip' + Math.floor(Math.random() * 4), t, .5, 1.5), zap: (t, n) => { smp('bomb', t, .5, n ? 1.7 : 1.4); if (n) smp('join', t, .7, 1.2) },
+  jump: (t, n) => smp('swish', t, .55, n > 1 ? 1.9 : 1.5), slide: t => smp('snow', t, .9, .8), lane: t => smp('swish', t, .4, 1.25), smash: t => { smp('bomb', t, .45, 1.9); smp('pop', t, .7, .8) }, crash: t => { smp('bomb', t, .7, 1.2); smp('fold', t, .8) }, boost: t => { smp('horn', t, .6, 1.2); smp('join', t, .8, 1.3) },
   foot: t => smp('snow', t, .8, vary(.3)),
   note: (t, n = 0) => smp('n_' + 'a4 a4 g4 g4 a4 g4 g4 e4 g4 a4 a4 g4'.split(' ')[n % 12], t)
 }, DUCK = { win: 2.6, lose: 1.6, horn: 1.6, bomb: 1.8, reveal: 1.6, drum: 3.6, allin: 1.2, box: 1.4, halt: 1 };
