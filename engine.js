@@ -7,7 +7,7 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const ANTE = 2, LIAR = 5, HORSE = 10, MAX = 6;
 const BOX = [-4, -2, 0, 2, 4, 7, 12];
 const DEER = ['루돌프', '번개', '눈송이', '방울이'];
-const MIN = { liar: 3, auction: 2, race: 2, sutda: 2, ladder: 2, draw: 2, yut: 2, bomb: 2, wheel: 2, indian: 2, mugung: 2, sketch: 2, bingo: 2, pang: 2, fly: 2, run: 2, car: 2, pair: 2 };
+const MIN = { liar: 3, auction: 2, race: 2, sutda: 2, ladder: 2, draw: 2, yut: 2, bomb: 2, wheel: 2, indian: 2, mugung: 2, sketch: 2, bingo: 2, pang: 2, fly: 2, run: 2, car: 2, pair: 2, snow: 2, marble: 2, ice: 2 };
 const LADDER = { 2: [10, -10], 3: [10, 0, -10], 4: [15, 5, -5, -15], 5: [15, 5, 0, -5, -15], 6: [15, 10, 5, -5, -10, -15] }, ROWS = 12;
 // 뽑기판 100장: 1등 1, 2등 4, 3등 10, 선물 5, 폭탄 8, 나머지 꽝
 const TICKETS = [['1', 1], ['2', 4], ['3', 10], ['gift', 5], ['bomb', 8], ['x', 72]].flatMap(([k, n]) => Array(n).fill(k));
@@ -316,7 +316,7 @@ function arcEnd(S, G) {
 
 /* ---------- 마지막 시상식 ---------- */
 const tally = (G, i, k, n = 1) => { const c = G.cnt = G.cnt || {}; (c[i] = c[i] || {})[k] = (c[i][k] || 0) + n };
-const AW = [['best', '대박왕'], ['brave', '배짱왕'], ['win', '승리왕'], ['boom', '폭탄왕'], ['eat', '사냥왕'], ['fast', '번개왕'], ['art', '그림왕'], ['ace', '손맛왕'], ['mis', '미션왕'], ['lie', '거짓말왕']];
+const AW = [['best', '대박왕'], ['brave', '배짱왕'], ['win', '승리왕'], ['boom', '폭탄왕'], ['eat', '사냥왕'], ['fast', '번개왕'], ['art', '그림왕'], ['ace', '손맛왕'], ['shot', '명중왕'], ['push', '얼음왕'], ['rich', '부자왕'], ['mis', '미션왕'], ['lie', '거짓말왕']];
 E.awards = S => {
   const st = S.st || {}, played = S.players.map((p, i) => i).filter(i => st[i] && st[i].play), ids = played.length > 1 ? played : S.players.map((p, i) => i), list = [], net = i => S.players[i].chips - S.start;
   for (const [k, n] of AW) { const v = i => (st[i] || {})[k] || 0, m = Math.max(...ids.map(v)), who = ids.filter(i => v(i) === m); if (m > 0 && who.length < 3 && who.length < ids.length && list.length < 5) list.push({ k, n, who, v: m }) }
@@ -324,6 +324,138 @@ E.awards = S => {
   const none = ids.filter(i => !champ.includes(i) && !list.some(a => a.who.includes(i))); if (none.length) list.unshift({ k: 'mood', n: '분위기왕', who: none, v: 0 });
   list.push({ k: 'champ', n: '챔피언', who: champ, v: S.players[champ[0]].chips }); return { ids, list, rank: [...ids].sort((a, b) => net(b) - net(a)) };
 };
+
+/* ---------- 눈싸움 대작전: 차례로 각도와 힘을 정해 눈덩이를 쏜다 ---------- */
+// 땅은 가로 -7~7, 1/6칸마다 높이(센티)를 적은 85개 숫자
+const SN = 85, SW = 7, SG = 9, SNOW = { n: [42, 1.2], big: [62, 1.8], tri: [27, .9] }, STORM = 4;
+const share = (S, G, w) => { const all = G.pot; w.forEach((i, k) => S.players[i].chips += Math.floor(all / w.length) + (k < all % w.length ? 1 : 0)); G.pot = 0; G.win = w; return `칩 ${all}개를 ${w.length > 1 ? '나눠 ' : ''}가져갔어요.` };
+const names = (S, w) => w.map(i => S.players[i].name).join(', ');
+const snY = (h, x) => { const u = Math.max(0, Math.min(SN - 1, (x + SW) * 6)), k = Math.min(SN - 2, Math.floor(u)); return (h[k] + (h[k + 1] - h[k]) * (u - k)) / 100 };
+function snMake(G) {
+  const n = G.seats.length, w = [0, 1, 2, 3].map(k => [E.rnd() * 6.28, (.35 + E.rnd() * .5) * (k + 1), 95 / (k + 1)]), gap = 12.4 / n;
+  G.h = Array.from({ length: SN }, (_, k) => { const x = k / 6 - SW; return Math.round(Math.max(110, Math.min(480, 270 + w.reduce((s, [p, f, a]) => s + Math.sin(x * f + p) * a, 0)))) });
+  G.x = {}; G.seats.forEach((i, k) => { const x = G.x[i] = Math.round((-6.2 + gap * (k + .5) + (E.rnd() - .5) * gap * .35) * 100) / 100, y = Math.round(snY(G.h, x) * 100); for (let j = 0; j < SN; j++) { const d = Math.abs(j / 6 - SW - x); if (d < .9) { const u = d < .5 ? 1 : (.9 - d) / .4; G.h[j] = Math.round(G.h[j] + (y - G.h[j]) * u) } } });
+}
+function snFly(h, foes, x0, deg, p, wind, me) { // 한 발이 날아가는 길과 떨어지는 곳
+  const a = deg * Math.PI / 180, v = 3 + p * .1, d = 1 / 60; let x = x0 + Math.cos(a) * .5, y = snY(h, x0) + .75 + Math.sin(a) * .5, vx = Math.cos(a) * v, vy = Math.sin(a) * v, hit = null, t = 0; const cm = q => Math.round(q * 100), pts = [[cm(x), cm(y)]];
+  for (t = 1; t < 900; t++) {
+    vx += wind * d; vy -= SG * d; x += vx * d; y += vy * d; if (t % 4 === 0) pts.push([cm(x), cm(y)]);
+    if (y < -1.5 || Math.abs(x) > 13) break;
+    const f = foes.find(q => (q.i !== me || t > 24) && Math.hypot(x - q.x, y - snY(h, q.x) - .6) < .62); if (f || (Math.abs(x) <= SW && y <= snY(h, x))) { hit = [cm(x), cm(y)]; break }
+  }
+  pts.push([cm(x), cm(y)]); return { pts, T: Math.round(t * 1000 / 60), hit };
+}
+const snLive = G => G.seats.filter(i => G.hp[i] > 0), snFoes = G => snLive(G).map(i => ({ i, x: G.x[i] }));
+function snAim(S, G, now) { G.sn++; G.st = 'aim'; G.wind = (rint(9) - 4) / 2; G.until = now + (S.players[G.turn].on ? 35000 : 1500) }
+function snShot(S, G, a, now) {
+  const i = G.turn, k = SNOW[a.k] ? a.k : 'n'; if (k !== 'n' && !G.ammo[i][k]) return false; if (k !== 'n') G.ammo[i][k] = 0;
+  const [dm, r] = SNOW[k], foes = snFoes(G), balls = (k === 'tri' ? [-7, 0, 7] : [0]).map(q => snFly(G.h, foes, G.x[i], a.a + q, a.p, G.wind, i)), hurt = {};
+  for (const b of balls) if (b.hit) for (const q of foes) { const d = Math.hypot(b.hit[0] / 100 - q.x, b.hit[1] / 100 - snY(G.h, q.x) - .6), x = Math.round(dm * Math.min(1, 1 - (d - .75) / r)); if (x > 0) hurt[q.i] = (hurt[q.i] || 0) + x }
+  G.shot = { n: G.sn, i, k, a: a.a, p: a.p, balls, hurt }; G.dur = Math.max(...balls.map(b => b.T)) + 120; G.st = 'fly'; G.until = now + G.dur; return true;
+}
+function snBoom(S, G, now) {
+  const { balls, k, hurt, i } = G.shot, r = SNOW[k][1] * .85; for (const { hit } of balls) if (hit) for (let j = 0; j < SN; j++) { const d = j / 6 - SW - hit[0] / 100; if (Math.abs(d) < r) G.h[j] = Math.max(35, Math.min(G.h[j], Math.round(hit[1] - Math.sqrt(r * r - d * d) * 80))) }
+  if (Object.keys(hurt).some(j => +j !== i)) tally(G, i, 'shot'); snHurt(G, hurt); G.st = 'boom'; G.until = now + (Object.keys(hurt).length ? 2300 : 1500);
+}
+function snHurt(G, hurt) { G.was = { ...G.hp }; for (const j in hurt) G.hp[j] = Math.max(0, G.hp[j] - hurt[j]); G.hurt = hurt }
+function snNext(S, G, now) {
+  const live = snLive(G); if (live.length < 2) { const old = G.seats.filter(i => G.was[i] > 0), m = Math.max(...old.map(i => G.was[i])), w = live.length ? live : old.filter(i => G.was[i] === m); return finish(S, `${names(S, w)} 승리!`, (live.length ? '눈밭에 끝까지 남아서 ' : '모두 쓰러졌지만 체력이 가장 많이 남았던 덕분에 ') + share(S, G, w)) }
+  const n = G.seats.length; let k = G.seats.indexOf(G.turn), wrap = false; do { k++; if (k >= n) { k = 0; wrap = true } } while (!(G.hp[G.seats[k]] > 0));
+  if (wrap && G.st === 'boom') { G.lap++; if (G.lap > STORM) { const x = 10 * (G.lap - STORM); snHurt(G, Object.fromEntries(live.map(i => [i, x]))); G.st = 'storm'; G.until = now + 2600; return } } // 오래 끌면 눈보라가 모두를 깎는다
+  G.turn = G.seats[k]; snAim(S, G, now);
+}
+function snBest(G, i, wild) { // 여러 번 던져 보고 가장 가까운 것을 고른 뒤 손떨림을 섞는다
+  const foes = snFoes(G), o = foes.filter(q => q.i !== i), t = o[rint(o.length)]; let best = null; for (let n = 0; n < 70; n++) { const a = t.x > G.x[i] ? 25 + rint(60) : 95 + rint(60), p = 25 + rint(76), b = snFly(G.h, foes, G.x[i], a, p, G.wind, i), d = b.hit ? Math.abs(b.hit[0] / 100 - t.x) + (Math.abs(b.hit[0] / 100 - G.x[i]) < 1.5 ? 9 : 0) : 20; if (!best || d < best.d) best = { d, a, p } }
+  const am = G.ammo[i], k = E.rnd() < .25 ? am.big ? 'big' : am.tri ? 'tri' : 'n' : 'n'; return { t: 'shot', n: G.sn, k, a: Math.max(0, Math.min(180, best.a + rint(2 * wild + 1) - wild)), p: Math.max(10, Math.min(100, best.p + rint(2 * wild + 1) - wild)) };
+}
+
+/* ---------- 산타 땅따먹기: 주사위로 도시를 사고 통행료를 받는다. 금화는 게임 안에서만 쓴다 ---------- */
+const CITY = [['출발'], ['제주', 2], ['부산', 2], ['선물 카드'], ['서울', 3], ['눈사람 감옥'], ['도쿄', 3], ['시드니', 4], ['선물 카드'], ['홍콩', 4], ['산타 잔치'], ['프라하', 5], ['빈', 5], ['선물 카드'], ['파리', 6], ['썰매 여행'], ['런던', 6], ['뉴욕', 7], ['선물 카드'], ['산타마을', 8]];
+const MB = { cash: 30, pay: 4, bet: 10, lv: ['', '땅', '집', '호텔', '랜드마크'] }, TOLL = [0, .5, 1.2, 2.2, 3.5];
+const GIFTC = ['산타 용돈! 금화 5개 받기', '난로 고장! 금화 3개 내기', '생일 축하! 모두에게서 2개씩', '통행료 면제권 한 장!', '출발 칸으로 달려가기!', '썰매 여행 칸으로!', '산타 잔치 칸으로!', '눈사람 감옥으로!', '눈폭풍! 1등의 건물이 한 층 무너져요', '무료 공사! 내 건물 한 층 올리기'];
+const cityOf = (G, i) => Object.keys(G.own).map(Number).filter(c => G.own[c][0] === i), cityV = (G, c) => CITY[c][1] * G.own[c][1];
+const rich = (G, i) => G.cash[i] + cityOf(G, i).reduce((s, c) => s + cityV(G, c), 0), mbLive = G => G.seats.filter(i => !G.out[i]);
+const line = c => Math.floor(c / 5), mono = (G, c) => { const o = G.own[c]; return !!o && CITY.every((x, k) => !x[1] || line(k) !== line(c) || (G.own[k] && G.own[k][0] === o[0])) };
+const toll = (G, c) => G.own[c] ? Math.max(1, Math.round(CITY[c][1] * TOLL[G.own[c][1]] * (mono(G, c) ? 2 : 1))) : 0;
+const mbWait = (S, G, ms) => S.players[G.turn].on ? ms : 1300;
+function mbNote(G, now, k, txt, then = 'turn', d = 0, ms = 2500) { G.note = { n: ++G.sn, k, txt, d }; G.then = then; G.st = 'note'; G.until = now + ms }
+function mbTurn(S, G, now) { G.sn++; if (G.jail[G.turn]) { G.jail[G.turn] = 0; G.again = false; return mbNote(G, now, 'jail', `${S.players[G.turn].name} 님은 감옥에서 한 번 쉬어요`, 'turn', 0, 2000) } G.st = 'roll'; G.until = now + mbWait(S, G, 20000) }
+function mbNext(S, G, now) {
+  const live = mbLive(G); if (live.length < 2) return mbEnd(S, G); if (G.again && !G.out[G.turn]) { G.again = false; G.extra = true; return mbTurn(S, G, now) }
+  G.again = G.extra = false; const n = G.seats.length; let k = G.seats.indexOf(G.turn); do { k++; if (k >= n) { k = 0; G.lap++ } } while (G.out[G.seats[k]]); if (G.lap > G.laps) return mbEnd(S, G); G.turn = G.seats[k]; mbTurn(S, G, now);
+}
+function mbEnd(S, G) { const live = mbLive(G), m = Math.max(...live.map(i => rich(G, i))), w = live.filter(i => rich(G, i) === m); w.forEach(i => tally(G, i, 'rich')); G.st = 'end'; finish(S, `${names(S, w)} 최고 부자!`, `재산 금화 ${m}개로 ${share(S, G, w)}`) }
+function mbWalk(G, i, path, now, dice) { G.walk = { n: ++G.sn, i, from: G.at[i], path, dice: !!dice }; if (path.includes(0)) G.cash[i] += MB.pay; G.at[i] = path[path.length - 1]; G.dur = (dice ? 1700 : 200) + path.length * (path.length > 1 || dice ? 250 : 900) + 350; G.st = 'move'; G.until = now + G.dur }
+function mbRoll(S, G, now) { const d = [1 + rint(6), 1 + rint(6)], i = G.turn; G.roll = { n: G.sn + 1, d }; G.again = d[0] === d[1] && !G.extra; mbWalk(G, i, Array.from({ length: d[0] + d[1] }, (_, k) => (G.at[i] + k + 1) % 20), now, true) }
+function mbPay(G, i, x, to) { // 모자라면 싼 도시부터 되팔고, 그래도 모자라면 파산
+  const sold = []; while (G.cash[i] < x) { const c = cityOf(G, i).sort((a, b) => cityV(G, a) - cityV(G, b))[0]; if (c == null) break; G.cash[i] += cityV(G, c); delete G.own[c]; sold.push(CITY[c][0]) }
+  const p = Math.min(x, G.cash[i]); G.cash[i] -= p; if (to == null) G.fund += p; else G.cash[to] += p; if (p < x) G.out[i] = true; return { p, sold };
+}
+function mbOpts(G) { const i = G.turn, c = G.at[i], P = CITY[c][1], o = G.own[c], $ = G.cash[i]; if (!P) return []; if (!o) return [1, 2].filter(l => P * l <= $).map(l => ({ k: 'buy', lv: l, cost: P * l })); if (o[0] === i) return o[1] < 4 && P <= $ ? [{ k: 'up', lv: o[1] + 1, cost: P }] : []; return o[1] < 4 && cityV(G, c) * 2 <= $ ? [{ k: 'take', lv: o[1], cost: cityV(G, c) * 2 }] : [] }
+function mbAsk(S, G, now) { if (!mbOpts(G).length) return mbNext(S, G, now); G.sn++; G.st = 'ask'; G.until = now + mbWait(S, G, 25000) }
+function mbLand(S, G, now) {
+  const i = G.turn, c = G.at[i], [n, P] = CITY[c], who = S.players[i].name, o = G.own[c];
+  if (c === 0) return mbNote(G, now, 'pay', `출발 칸 도착! 금화 ${MB.pay}개를 받았어요`, 'turn', MB.pay, 1900);
+  if (c === 5) { G.jail[i] = 1; G.again = false; return mbNote(G, now, 'jail', `${who} 님이 눈사람 감옥에 갇혔어요! 다음 차례를 쉬어요`) }
+  if (c === 10) { const x = G.fund; G.cash[i] += x; G.fund = 0; return mbNote(G, now, 'fund', x ? `산타 잔치! 모금함 금화 ${x}개를 모두 받았어요` : '산타 잔치! 그런데 모금함이 비었어요', 'turn', x) }
+  if (c === 15) { G.sn++; G.st = 'trip'; G.until = now + mbWait(S, G, 25000); return }
+  if (!P) return mbCard(S, G, now);
+  if (!o) return mbOpts(G).length ? mbAsk(S, G, now) : mbNote(G, now, 'poor', `${n}을(를) 살 금화가 모자라요`, 'turn', 0, 1900);
+  if (o[0] === i) return mbOpts(G).length ? mbAsk(S, G, now) : mbNote(G, now, 'home', o[1] > 3 ? `${n} 랜드마크에서 편히 쉬어요` : `${n}은(는) 내 도시! 공사할 금화가 모자라요`, 'turn', 0, 1900);
+  if (G.free[i]) { G.free[i]--; return mbNote(G, now, 'free', '통행료 면제권을 썼어요! 공짜로 지나가요', 'ask') }
+  const x = toll(G, c), two = mono(G, c), { p, sold } = mbPay(G, i, x, o[0]); if (o[0] !== i) tally(G, o[0], 'rich', 0);
+  mbNote(G, now, G.out[i] ? 'bust' : 'toll', `${n} 통행료 금화 ${x}개! ${S.players[o[0]].name} 님에게 ${p === x ? '냈어요' : p + '개를 주고 파산했어요'}${two ? ' (한 줄 독점 두 배)' : ''}${sold.length ? `. 되판 도시: ${sold.join(', ')}` : ''}`, G.out[i] ? 'turn' : 'ask', -p, 3000);
+}
+function mbCard(S, G, now) {
+  const i = G.turn, k = G.deck[G.di++ % G.deck.length], live = mbLive(G); let then = 'turn', d = 0;
+  if (k === 0) { G.cash[i] += 5; d = 5 } else if (k === 1) d = -mbPay(G, i, 3).p; else if (k === 2) for (const j of live) { if (j !== i) { const x = Math.min(2, G.cash[j]); G.cash[j] -= x; G.cash[i] += x; d += x } } else if (k === 3) G.free[i]++; else if (k < 8) { then = 'hop'; G.to = [0, 15, 10, 5][k - 4]; if (k === 7) G.again = false }
+  else if (k === 8) { const top = [...live].sort((a, b) => rich(G, b) - rich(G, a)).find(j => cityOf(G, j).length); if (top != null) { const c = cityOf(G, top).sort((a, b) => cityV(G, b) - cityV(G, a))[0]; if (--G.own[c][1] < 1) delete G.own[c]; G.hitC = [G.sn + 1, c] } }
+  else { const c = cityOf(G, i).filter(q => G.own[q][1] < 4).sort((a, b) => cityV(G, b) - cityV(G, a))[0]; if (c != null) G.own[c][1]++ }
+  mbNote(G, now, G.out[i] ? 'bust' : 'card', GIFTC[k], G.out[i] ? 'turn' : then, d, 3200);
+}
+function mbDo(S, G, v, now) {
+  const i = G.turn; if (G.st === 'roll') { mbRoll(S, G, now); return true }
+  if (G.st === 'trip') { if (!Number.isInteger(v) || v < 0 || v > 19 || v === 15) return false; mbWalk(G, i, [v], now); return true }
+  if (G.st !== 'ask') return false; const c = G.at[i]; if (v === 'no') { mbNext(S, G, now); return true }
+  const o = mbOpts(G).find(q => q.k + q.lv === v); if (!o) return false; G.cash[i] -= o.cost; if (o.k === 'take') G.cash[G.own[c][0]] += o.cost; G.own[c] = [i, o.lv]; G.up = [G.sn + 1, c];
+  mbNote(G, now, 'build', o.k === 'take' ? `${CITY[c][0]}을(를) 빼앗아 왔어요!` : o.lv === 4 ? `${CITY[c][0]}에 랜드마크 완성!` : `${CITY[c][0]}에 ${MB.lv[o.lv]}${o.k === 'buy' && o.lv === 1 ? '을 샀어요' : '을 지었어요'}` + (mono(G, c) ? ' 한 줄 독점, 통행료 두 배!' : ''), 'turn', -o.cost, 1900); return true;
+}
+function mbPick(G) { // 연습 상대와 자리를 비운 사람의 선택
+  const i = G.turn, $ = G.cash[i]; if (G.st === 'roll') return 0; if (G.st === 'trip') { const free = CITY.map((x, c) => c).filter(c => CITY[c][1] && !G.own[c] && CITY[c][1] <= $), mine = cityOf(G, i).filter(c => G.own[c][1] < 4 && CITY[c][1] <= $); return (free.length ? free : mine.length ? mine : [0]).sort((a, b) => b - a)[0] }
+  const o = mbOpts(G).filter(q => $ - q.cost >= (q.k === 'take' ? 8 : 3)).pop(); return o && (o.k !== 'take' || E.rnd() < .5) ? o.k + o.lv : 'no';
+}
+function mbTick(S, G, now) {
+  if (G.st === 'move') return mbLand(S, G, now); if (G.st !== 'note') return mbDo(S, G, mbPick(G), now);
+  if (G.then === 'ask') return mbAsk(S, G, now); if (G.then === 'hop') return mbWalk(G, G.turn, [G.to], now); mbNext(S, G, now);
+}
+
+/* ---------- 얼음판 밀치기: 모두 몰래 방향을 정하고 한꺼번에 돌진한다 ---------- */
+const ICE = { R: 4.2, cut: .6, r: .55, v: 8, slow: 5.5, fps: 15, life: 2 };
+function iceAim(S, G, now) { G.sn++; G.st = 'aim'; G.dash = {}; G.until = now + (G.sn === 1 ? 16000 : 12000) }
+const iceLive = G => G.seats.filter(i => !G.out[i]);
+function iceSim(G) { // 같은 숫자를 넣으면 늘 같은 결과. 방장 핸드폰만 계산하고 움직임을 그대로 보낸다
+  const L = iceLive(G), b = L.map(i => { const a = G.dash[i] || [0, 0]; return { i, x: G.pos[i][0], y: G.pos[i][1], vx: a[0] / 100 * ICE.v, vy: a[1] / 100 * ICE.v, f: -1 } }), fr = {}, hits = [], last = {}, d = 1 / 120; L.forEach(i => fr[i] = []); let s = 0;
+  const cm = q => Math.round(q * 100), snap = () => b.forEach(q => { if (q.f < 0) fr[q.i].push(cm(q.x), cm(q.y)) }); snap();
+  for (s = 1; s < 480; s++) {
+    for (const q of b) { if (q.f >= 0) continue; const v = Math.hypot(q.vx, q.vy), k = v > 0 ? Math.max(0, v - ICE.slow * d) / v : 0; q.vx *= k; q.vy *= k; q.x += q.vx * d; q.y += q.vy * d }
+    for (let m = 0; m < b.length; m++) for (let n = m + 1; n < b.length; n++) { const p = b[m], q = b[n]; if (p.f >= 0 || q.f >= 0) continue; let x = q.x - p.x, y = q.y - p.y, r = Math.hypot(x, y); if (r >= ICE.r * 2) continue; if (r < 1e-6) { x = 1; y = 0; r = 1 } else { x /= r; y /= r } const o = (ICE.r * 2 - Math.min(r, ICE.r * 2)) / 2; p.x -= x * o; p.y -= y * o; q.x += x * o; q.y += y * o; const u = (p.vx - q.vx) * x + (p.vy - q.vy) * y; if (u > 0) { p.vx -= u * x; p.vy -= u * y; q.vx += u * x; q.vy += u * y; last[p.i] = q.i; last[q.i] = p.i; if (u > .8 && hits.length < 24) hits.push([Math.round(s / 1.2) / 100, cm((p.x + q.x) / 2), cm((p.y + q.y) / 2), Math.round(u)]) } }
+    for (const q of b) if (q.f < 0 && Math.hypot(q.x, q.y) > G.R) { q.f = Math.floor(s * ICE.fps / 120); fr[q.i].push(cm(q.x), cm(q.y), cm(q.vx), cm(q.vy)); if (last[q.i] != null) tally(G, last[q.i], 'push') }
+    if (s % (120 / ICE.fps) === 0) snap(); if (b.every(q => q.f >= 0 || (q.vx === 0 && q.vy === 0))) break;
+  }
+  const T = Math.floor(s * ICE.fps / 120) + 1, fall = {}; G.R = Math.max(0, Math.round((G.R - ICE.cut) * 100) / 100); G.Rn = Math.max(0, Math.round((G.R - ICE.cut) * 100) / 100); snap();
+  for (const q of b) { if (q.f < 0) { G.pos[q.i] = [cm(q.x) / 100, cm(q.y) / 100]; if (Math.hypot(...G.pos[q.i]) > G.R) q.f = T + 12 } if (q.f >= 0) { fall[q.i] = q.f; if (--G.life[q.i] < 1) G.out[q.i] = true } }
+  const back = shuffle(Object.keys(fall).map(Number).filter(i => !G.out[i])), stay = L.filter(i => fall[i] == null).map(i => G.pos[i]); for (const i of back) { let best = null; for (let k = 0; k < 13; k++) { const a = k / 12 * 6.28318, r = k ? Math.min(1.5, G.R * .5) : 0, p = [Math.round(Math.cos(a) * r * 100) / 100, Math.round(Math.sin(a) * r * 100) / 100], m = Math.min(9, ...stay.map(q => Math.hypot(q[0] - p[0], q[1] - p[1]))); if (!best || m > best.m + .01) best = { m, p } } G.pos[i] = best.p; stay.push(best.p) } // 목숨이 남았으면 가장 빈 자리에 다시 선다
+  G.play = { n: G.sn, fr, hits, fall, T, dash: G.dash, R: Math.round((G.R + ICE.cut) * 100) / 100 }; G.fell = fall; return T;
+}
+function iceGo(S, G, now) { const T = iceSim(G); G.st = 'slide'; G.dur = Math.round((T + 12) * 1000 / ICE.fps) + 1500; G.until = now + G.dur }
+function iceNext(S, G, now) {
+  const L = iceLive(G); if (L.length > 1) return iceAim(S, G, now); const m = Math.max(...Object.values(G.fell)), w = L.length ? L : G.seats.filter(i => G.fell[i] === m); finish(S, `${names(S, w)} 승리!`, (L.length ? '얼음판에 혼자 남아서 ' : '모두 빠졌지만 가장 오래 버텨서 ') + share(S, G, w));
+}
+function iceBest(G, i) {
+  const [x, y] = G.pos[i], o = iceLive(G).filter(j => j !== i).map(j => ({ x: G.pos[j][0], y: G.pos[j][1] })), far = Math.hypot(x, y) > G.Rn - .3, p = E.rnd(); let tx = 0, ty = 0, more = 0;
+  if (o.length && !(far && p < .5)) { const t = shuffle(o).sort((a, b) => Math.hypot(b.x, b.y) - Math.hypot(a.x, a.y))[p < .7 ? 0 : rint(o.length)]; tx = t.x; ty = t.y; more = .9 } const d = Math.hypot(tx - x, ty - y) || 1, v = Math.min(1, Math.sqrt(2 * ICE.slow * (d + more)) / ICE.v) * (.85 + E.rnd() * .3), a = Math.atan2(ty - y, tx - x) + (E.rnd() - .5) * .3;
+  const k = Math.min(1, v) * 100; return { t: 'dash', n: G.sn, x: Math.round(Math.cos(a) * k), y: Math.round(Math.sin(a) * k) };
+}
 
 /* ---------- 공통 ---------- */
 const ante = (S, G, n) => { G.pot = 0; for (const i of G.seats) { const x = Math.min(n, S.players[i].chips); S.players[i].chips -= x; G.pot += x } };
@@ -387,6 +519,12 @@ E.start = (S, type, now) => {
     G.seats = shuffle(seats); ante(S, G, 5); Object.assign(G, { ph: 'bingo', cards: Object.fromEntries(seats.map(i => [i, shuffle(Array.from({ length: 25 }, (_, k) => k + 1))])), called: [], turn: G.seats[0], until: now + (S.players[G.seats[0]].on ? 25000 : 1200) });
   } else if (ARC[type]) {
     ante(S, G, 5); Object.assign(G, { ph: 'arc', st: 'ready', seed: 1 + rint(1e9), sc: Object.fromEntries(seats.map(i => [i, 0])), out: {}, until: now + 4200 });
+  } else if (type === 'snow') {
+    G.seats = shuffle(seats); ante(S, G, 5); snMake(G); Object.assign(G, { ph: 'snow', sn: 0, lap: 1, turn: G.seats[0], hp: Object.fromEntries(seats.map(i => [i, 100])), ammo: Object.fromEntries(seats.map(i => [i, { big: 1, tri: 1 }])), shot: null }); snAim(S, G, now);
+  } else if (type === 'marble') {
+    const each = v => Object.fromEntries(seats.map(i => [i, v])); G.seats = shuffle(seats); ante(S, G, MB.bet); Object.assign(G, { ph: 'marble', sn: 0, lap: 1, laps: seats.length > 4 ? 6 : 8, turn: G.seats[0], cash: Object.fromEntries(G.seats.map((i, k) => [i, MB.cash + k * 2])), at: each(0), jail: each(0), free: each(0), out: {}, own: {}, fund: 5, deck: shuffle(GIFTC.map((_, k) => k)), di: 0 }); mbTurn(S, G, now);
+  } else if (type === 'ice') {
+    G.seats = shuffle(seats); ante(S, G, 5); const n = seats.length; Object.assign(G, { ph: 'ice', sn: 0, life: Object.fromEntries(seats.map(i => [i, ICE.life])), R: ICE.R, Rn: ICE.R - ICE.cut, out: {}, pos: Object.fromEntries(G.seats.map((i, k) => { const a = Math.PI / 2 + k / n * 6.28318; return [i, [Math.round(Math.cos(a) * 260) / 100, Math.round(Math.sin(a) * 260) / 100]] })) }); iceAim(S, G, now);
   } else if (type === 'bomb') {
     Object.assign(G, { turn: seats[rint(seats.length)], booms: 0, passes: 0, hit: {}, pens: shuffle(PENALTY).slice(0, BOOMS) }); bombLight(S, G, now);
   } else if (type === 'wheel') {
@@ -494,6 +632,12 @@ E.act = (S, i, a, now) => {
     if (a.t === 'run' && Number.isInteger(a.v) && a.v > 0 && a.v <= 25 && !G.hit.includes(i) && (G.st === 'green' || (G.st === 'red' && now - G.since < 2000))) { G.pos[i] = Math.min(GOAL, G.pos[i] + a.v); if (G.pos[i] >= GOAL) { mugEnd(S, G, [i]); return true } return 'soft' }
     if (a.t === 'caught' && G.st === 'red' && !G.hit.includes(i)) { G.hit.push(i); G.pos[i] = Math.max(0, G.pos[i] - BACK_N); return true } return false;
   }
+  if (G.type === 'snow' && a.t === 'shot') return G.st === 'aim' && G.turn === i && a.n === G.sn && Number.isInteger(a.a) && a.a >= -20 && a.a <= 200 && Number.isInteger(a.p) && a.p >= 10 && a.p <= 100 && snShot(S, G, a, now);
+  if (G.type === 'marble' && a.t === 'mb') return G.ph === 'marble' && G.turn === i && a.n === G.sn && mbDo(S, G, a.v, now);
+  if (G.type === 'ice' && a.t === 'dash') {
+    if (G.st !== 'aim' || a.n !== G.sn || G.out[i] || G.dash[i] || !Number.isInteger(a.x) || !Number.isInteger(a.y) || Math.hypot(a.x, a.y) > 101) return false;
+    G.dash[i] = [a.x, a.y]; if (iceLive(G).every(j => G.dash[j] || !S.players[j].on)) iceGo(S, G, now); return true;
+  }
   if (G.type === 'sutda' && a.t === 'sutda') return sutdaAct(S, G, i, a.v, now);
   return false;
 };
@@ -505,6 +649,9 @@ E.tick = (S, now) => {
   else if (G.type === 'indian') { const o = indOpts(S, G, G.turn); indAct(S, G, G.turn, o.check ? 'call' : 'die', now) }
   else if (G.ph === 'arc') arcTick(S, G, now);
   else if (G.type === 'mugung') mugTick(S, G, now);
+  else if (G.type === 'snow') G.st === 'aim' ? snShot(S, G, snBest(G, G.turn, 9), now) : G.st === 'fly' ? snBoom(S, G, now) : snNext(S, G, now);
+  else if (G.type === 'marble') mbTick(S, G, now);
+  else if (G.type === 'ice') (G.st === 'aim' ? iceGo : iceNext)(S, G, now);
   else if (G.type === 'sketch') { if (G.st === 'draw') { G.st = 'show'; G.until = now + 5000 } else { G.idx++; sketchTurn(S, G, now) } }
   else if (G.type === 'bingo') bingoCall(S, G, G.turn, bingoBest(G, G.turn), now);
   else if (G.type === 'yut') G.st === 'throw' ? yutThrow(S, G, now) : G.st === 'move' ? yutMove(S, G, yutBest(G, G.turn), now) : yutGo(S, G, now);
@@ -567,6 +714,12 @@ E.view = (S, me, now) => {
     Object.assign(g, { st: G.st, seed: G.seed, pot: G.pot, sc: G.sc, out: G.out, win: G.win });
   } else if (G.type === 'bingo') {
     Object.assign(g, { turn: G.turn, by: G.by, called: G.called, pot: G.pot, need: BNEED, lines: Object.fromEntries(G.seats.map(i => [i, bLines(G, i)])), card: mine ? G.cards[me] : null, cards: done ? G.cards : null, win: G.win });
+  } else if (G.type === 'snow') {
+    Object.assign(g, { st: G.st, sn: G.sn, turn: G.turn, pot: G.pot, lap: G.lap, storm: STORM, h: G.h, x: G.x, hp: G.hp, wind: G.wind, ammo: G.ammo, shot: G.shot, hurt: G.hurt || {}, dur: G.dur, win: G.win });
+  } else if (G.type === 'marble') {
+    Object.assign(g, { st: G.st, sn: G.sn, turn: G.turn, pot: G.pot, lap: G.lap, laps: G.laps, cash: G.cash, rich: Object.fromEntries(G.seats.map(i => [i, rich(G, i)])), at: G.at, jail: G.jail, free: G.free, out: G.out, own: G.own, toll: Object.fromEntries(Object.keys(G.own).map(c => [c, toll(G, +c)])), fund: G.fund, roll: G.roll, walk: G.walk, note: G.note, up: G.up, hitC: G.hitC, dur: G.dur, win: G.win, opts: G.st === 'ask' && G.turn === me && !done ? mbOpts(G) : null });
+  } else if (G.type === 'ice') { // 누가 정했는지만 알리고 방향은 숨긴다
+    Object.assign(g, { st: G.st, sn: G.sn, pot: G.pot, pos: G.pos, R: G.R, Rn: G.Rn, life: G.life, out: G.out, sent: Object.keys(G.dash).map(Number), my: G.dash[me] || null, play: G.st === 'slide' || done ? G.play : null, dur: G.dur, win: G.win });
   } else if (G.type === 'bomb') { // 언제 터질지는 아무에게도 알리지 않는다
     delete g.left; Object.assign(g, { turn: G.turn, heat: G.heat, booms: G.booms, max: BOOMS, passes: G.passes, hit: G.hit, pay: BOOM_PAY, pen: G.ph === 'boom' ? G.pen : null, to: G.ph === 'bomb' && G.turn === me ? bombTo(G, me) : null, ready: now - G.got >= HOLD });
   } else if (G.type === 'wheel') {
@@ -597,6 +750,9 @@ E.bot = (S, i, now) => {
   if (g.type === 'mugung' && g.ph === 'mug') return g.st === 'green' ? { t: 'run', v: 8 + rint(15), k: g.k } : g.st === 'red' && !g.hit.includes(i) && E.rnd() < .035 ? { t: 'caught', k: g.k } : null;
   if (g.type === 'sketch' && g.st === 'draw' && g.turn !== i && g.ink.length > 60) return E.rnd() < .5 ? null : { t: 'say', v: E.rnd() < .14 ? S.G.word : PICS[rint(PICS.length)] };
   if (g.type === 'bingo' && g.ph === 'bingo' && g.turn === i) return { t: 'call', v: bingoBest(S.G, i) };
+  if (g.type === 'snow' && g.st === 'aim' && g.turn === i) return g.left > 33000 ? null : snBest(S.G, i, 8);
+  if (g.type === 'marble' && g.turn === i && ['roll', 'ask', 'trip'].includes(g.st)) return { t: 'mb', n: g.sn, v: mbPick(S.G) };
+  if (g.type === 'ice' && g.st === 'aim' && !g.out[i] && !g.my) return iceBest(S.G, i);
   if (g.ph === 'arc') { // 연습 상대의 점수는 사람이 하는 만큼 천천히 오른다
     if (g.st !== 'play' || g.out[i]) return null; const u = 1 - g.left / ARC[g.type], q = (g.seed * (i * 7 + 3) % 997) / 997, [lo, more, pw, mort] = BOTS[g.type], die = mort ? .35 + q * .62 : 2, top = lo + q * more;
     return { t: 'sc', id: g.id, v: Math.max(g.sc[i], Math.round(top * Math.min(u, die) ** pw * (.9 + E.rnd() * .1) / 10) * 10), end: u >= die };
@@ -614,6 +770,6 @@ E.bot = (S, i, now) => {
   }
   return null;
 };
-Object.assign(E, { hand, winners, isRedo, DECK, DEER, BOX, ANTE, LIAR, HORSE, YUT, YUT_BET, WHEEL, yutPath, BLINES, AW, INK_MAX, ARC });
+Object.assign(E, { snY, snFly, SNOW, CITY, MB, ICE, hand, winners, isRedo, DECK, DEER, BOX, ANTE, LIAR, HORSE, YUT, YUT_BET, WHEEL, yutPath, BLINES, AW, INK_MAX, ARC });
 if (typeof module !== 'undefined') module.exports = E; else root.E = E;
 })(this);

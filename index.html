@@ -216,6 +216,8 @@ input{background:#12050a;box-shadow:inset 0 0 0 1px #c89d56,inset 0 3px 10px #00
 @media(max-width:350px){.game small{display:none}}
 .arch{margin:0 0 8px;align-items:end}.arch>div{flex:1}.arch .pot{display:block;font-size:30px;line-height:1.05}.arch .mute{font-size:13px}.arm{text-align:center;min-height:34px;font-weight:600}.hot{color:#ff6a58!important}.hp{font-size:26px;color:#ff4a5a;letter-spacing:2px;text-shadow:0 0 12px #ff2a4a80}.hp i{font-style:normal;color:#ffffff26;text-shadow:none}.cb{font:900 19px var(--serif);color:var(--gold)}.fv{font:900 19px var(--serif);color:#ff8a5a;text-shadow:0 0 14px #ff5a2a}
 .arcs{padding-bottom:10px}.arcs .top1{box-shadow:inset 0 0 0 1.5px var(--gold),0 0 16px #f0c06a70}.arcs .top1 b::before{content:"★";font-size:.7em;margin-right:3px}.arcs b{font-size:17px}.play:has(.arch) .stage{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.three button,.nud button{min-height:44px;padding:4px 6px;font-size:15px}.three small{display:block;font-size:12px}.nud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.amt{display:flex;justify-content:center;gap:22px;margin:10px 0;min-height:26px;font:900 19px/1.35 var(--serif);color:var(--gold)}.wind{font:600 15px "IBM Plex Sans KR",system-ui,sans-serif;color:#bfe0ff;margin-right:8px}.play:has(.aimy) .stage{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.lab3 .hpb{display:block;height:6px;min-width:44px;border-radius:3px;background:#0009;overflow:hidden;margin:2px 0 1px}.lab3 .hpb i{display:block;height:100%;background:linear-gradient(#8affb0,#1fb860);transition:width .4s}.lab3 .low i{background:linear-gradient(#ffb09a,#e8301a)}.trip{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.trip button{min-height:48px;padding:3px 2px;font-size:14px;line-height:1.2}.trip small{display:block;font-size:12px}.mbw small{display:block;font-size:12px;opacity:.85}
 .pads{display:flex;gap:10px;height:62px;margin:-88px 12px 26px;position:relative;z-index:3;pointer-events:none;animation:padf 1.5s 10s forwards}@keyframes padf{to{opacity:.3}}.pads span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:16px;background:#1a081499;box-shadow:inset 0 0 0 1px var(--hair);font:900 18px/1.2 var(--serif);color:var(--cream)}.pads small{font:400 13px/1.3 "IBM Plex Sans KR",system-ui,sans-serif;color:var(--cream);opacity:.85}
 </style>
 </head>
@@ -229,10 +231,10 @@ input{background:#12050a;box-shadow:inset 0 0 0 1px #c89d56,inset 0 3px 10px #00
 </main>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="engine.js?v=17"></script>
-<script src="arcade.js?v=17"></script>
-<script src="sound.js?v=17"></script>
-<script src="scene3d.js?v=17"></script>
+<script src="engine.js?v=18"></script>
+<script src="arcade.js?v=18"></script>
+<script src="sound.js?v=18"></script>
+<script src="scene3d.js?v=18"></script>
 <script>
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -394,7 +396,7 @@ $('#bBgm').onclick = () => { Snd.bgm = !Snd.bgm; save('snd', { ...load('snd'), b
 $('#bFx').onclick = () => { Snd.fx = !Snd.fx; save('snd', { ...load('snd'), fx: Snd.fx }); sndUI(); Snd.unlock(); Snd.play('join') };
 // 핸드폰 여러 대가 한자리에서 같이 울리면 시끄러워서, 음악은 처음에 방장 것만 켠다
 function bgmDefault() { const x = load('snd') || {}; Snd.bgm = x.bgm ?? role === 'host'; sndUI(); Snd.music(songFor(V)) }
-const SONGS = { race: 'race', ladder: 'wish', draw: 'wish', wheel: 'wish', bingo: 'wish', yut: 'wish', sutda: 'poker', indian: 'poker', liar: 'sugar', sketch: 'sugar', auction: 'king', bomb: 'king', award: 'joy', mugung: 'none', pang: 'wish', fly: 'race', run: 'carol', car: 'race', pair: 'sugar' };
+const SONGS = { race: 'race', ladder: 'wish', draw: 'wish', wheel: 'wish', bingo: 'wish', yut: 'wish', sutda: 'poker', indian: 'poker', liar: 'sugar', sketch: 'sugar', auction: 'king', bomb: 'king', award: 'joy', mugung: 'none', pang: 'wish', fly: 'race', run: 'carol', car: 'race', pair: 'sugar', snow: 'king', marble: 'wish', ice: 'race' };
 const songFor = v => !v || !v.G ? 'carol' : v.G.type === 'race' && v.G.ph !== 'run' ? 'carol' : SONGS[v.G.type] || 'carol';
 for (const e of ['pointerdown', 'click', 'keydown']) document.addEventListener(e, Snd.unlock, true);
 document.addEventListener('click', e => { if (e.target.closest('button:not(:disabled)')) Snd.play('tap') });
@@ -430,6 +432,19 @@ function sounds(o, v) {
   if (g.type === 'mugung') { if (g.st !== a.st && g.st === 'red') Snd.play('halt'); if (g.hit.length > (g.k === a.k ? a.hit.length : 0)) Snd.play(g.hit.includes(v.me) && !(a.k === g.k && a.hit.includes(v.me)) ? 'lose' : 'fold'); return }
   if (g.type === 'sketch') { if (g.st !== a.st || g.idx !== a.idx) return Snd.play(g.st === 'show' ? g.ok == null ? 'lose' : 'join' : g.turn === v.me ? 'turn' : 'start'); if (JSON.stringify(g.log) !== JSON.stringify(a.log)) Snd.play('pop'); return }
   if (g.type === 'bingo') { if (g.called.length > a.called.length) { Snd.play('flip'); Snd.play('pop', 0, .12); if (g.lines[v.me] > a.lines[v.me]) Snd.play('join', 0, .3) } if (g.turn === v.me && a.turn !== v.me) Snd.play('turn', 0, .55); return }
+  if (g.type === 'snow') {
+    const late = g.dur ? (g.dur - g.left) / 1000 : 0; if (g.st === 'fly' && a.sn + a.st !== g.sn + g.st) { Snd.play('boost', 0, 0); for (const b of g.shot.balls) if (b.hit) Snd.play('crash', 0, Math.max(0, b.T / 1000 - late)) }
+    if (g.st !== a.st && g.st === 'boom' && g.hurt[v.me]) { Snd.play('lose', 0, .2); if (navigator.vibrate) try { navigator.vibrate(220) } catch (e) {} } if (g.st !== a.st && g.st === 'storm') Snd.play('halt'); if (g.st === 'aim' && g.turn === v.me && a.sn !== g.sn) Snd.play('turn'); return;
+  }
+  if (g.type === 'ice') {
+    if (g.st === 'slide' && a.st !== 'slide') { const late = (g.dur - g.left) / 1000; Snd.play('boost'); for (const [t, , , u] of g.play.hits) if (t / 100 >= late) Snd.play(u > 4 ? 'smash' : 'check', 0, t / 100 - late); Snd.play('crash', 0, Math.max(0, (g.play.T + 4) / 15 - late)) }
+    if (g.st === 'aim' && a.sn !== g.sn && !g.out[v.me] && g.mine) Snd.play('turn'); if (g.st === 'aim' && g.sent.length > a.sent.length && a.sn === g.sn) Snd.play('pop'); return;
+  }
+  if (g.type === 'marble') {
+    if (g.walk && (!a.walk || a.walk.n !== g.walk.n)) { if (g.walk.dice) Snd.play('yut', 0, 0); const n = g.walk.path.length; if (n > 1 || g.walk.dice) for (let i = 0; i < n; i++) Snd.play('step', i / n * .5, 1.7 + i * .25 + .2); else Snd.play('jump', 2, .2) }
+    if (g.note && (!a.note || a.note.n !== g.note.n)) { const k = g.note.k, mineT = g.turn === v.me; if (k === 'build') Snd.play(/랜드마크/.test(g.note.txt) ? 'win' : 'join'); else if (k === 'toll') { Snd.play('chip', Math.min(9, -g.note.d)); if (mineT) Snd.play('fold', 0, .25) } else if (k === 'bust') Snd.play('bomb'); else if (k === 'jail') Snd.play('halt'); else if (k === 'card') Snd.play('flip'), Snd.play(g.note.d > 0 ? 'chip' : 'pop', 5, .35); else if (g.note.d > 0) Snd.play('chip', 8); else Snd.play('next') }
+    if (g.turn === v.me && g.sn !== a.sn && ['roll', 'ask', 'trip'].includes(g.st)) Snd.play('turn'); return;
+  }
   if (g.type === 'draw') {
     if (g.count > a.count) Snd.play('rip'), Snd.play({ 2: 'win', 3: 'join', gift: 'join', bomb: 'bomb', x: 'next' }[g.last.k], 0, .28);
     if (g.turn === v.me && a.turn !== v.me) Snd.play('turn', 0, .6);
@@ -458,7 +473,7 @@ let lastTick = 0, hoofAt = 0, tockAt = 0, noteN = 0;
 setInterval(() => {
   const g = V && V.G; if (g && g.type === 'bomb' && g.ph === 'bomb' && Date.now() - tockAt > [820, 520, 310, 170][g.heat]) { tockAt = Date.now(); Snd.play('tock', g.heat) }
   if (g && g.type === 'mugung' && g.ph === 'mug' && g.st === 'green') { const n = songN(); if (n < noteN) noteN = 0; if (n > noteN) { noteN = n; if (SONG[n - 1] !== ' ') Snd.play('note', n - 1); if ($('#mgS')) $('#mgS').textContent = song() } }
-  if (!g || !g.left || ['roll', 'walk', 'spin', 'show', 'drum', 'green', 'red', 'wait', 'over'].includes(g.st)) return;
+  if (!g || !g.left || ['roll', 'walk', 'spin', 'show', 'drum', 'green', 'red', 'wait', 'over', 'fly', 'boom', 'storm', 'slide', 'move', 'note'].includes(g.st)) return;
   const left = g.left - (Date.now() - vAt), sec = Math.ceil(left / 1000);
   if (g.ph === 'run') { if (left > 1200 && left < 10300 && Date.now() - hoofAt > (g.type === 'ladder' ? 420 : 330)) { hoofAt = Date.now(); g.type === 'ladder' ? Snd.play('step', 1 - left / 9500) : Snd.play('hoof') } return }
   if (sec !== lastTick) { lastTick = sec; if (sec > 0 && sec <= 5 && g.ph !== 'redo') Snd.play('tick') }
@@ -485,7 +500,7 @@ const TKC = { 1: 0xd3222f, 2: 0xc98a12, 3: 0x2f7d4f, gift: 0xb3202c, bomb: 0x3a3
 function mount3() {
   const el = $('#stage'); if (!el || !G3.use()) return G3.off();
   if (!V || !V.G) return G3.mount(el, 'lobby', { id: 'lobby' }, {});
-  G3.mount(el, V.G.type, V.G, { me: V.me, players: V.players, peek, esc, src, deer: E.DEER, yut: E.YUT, wheel: E.WHEEL, tick: () => Snd.play('peg'), song, pos: mugPos, art: () => lastArt, path: E.ladderPath, arc: () => arc.id === V.G.id ? arc.g : null, left: () => V.G.left - (Date.now() - vAt), fx: (n, k) => Snd.play(n, k), tk: Object.fromEntries(Object.entries(TK).map(([k, v]) => [k, [...v, TKC[k]]])), elapsed: ms => (ms - V.G.left + Date.now() - vAt) / 1000 });
+  G3.mount(el, V.G.type, V.G, { me: V.me, players: V.players, peek, esc, src, deer: E.DEER, yut: E.YUT, wheel: E.WHEEL, tick: () => Snd.play('peg'), song, pos: mugPos, aim: () => aiming() ? am : null, snY: E.snY, snFly: E.snFly, city: E.CITY, ice: E.ICE, art: () => lastArt, path: E.ladderPath, arc: () => arc.id === V.G.id ? arc.g : null, left: () => V.G.left - (Date.now() - vAt), fx: (n, k) => Snd.play(n, k), tk: Object.fromEntries(Object.entries(TK).map(([k, v]) => [k, [...v, TKC[k]]])), elapsed: ms => (ms - V.G.left + Date.now() - vAt) / 1000 });
 }
 
 /* ---------- 꾸밈 ---------- */
@@ -512,7 +527,7 @@ function got(v) {
   const id = v.G ? v.G.id : ''; if (id !== gid) { gid = id; peek = false; bid = 1; scrollTo(0, 0) }
   sounds(old, v); if (old && old.G && v.G && old.G.id === v.G.id && v.G.ph === 'result' && old.G.ph !== 'result') cheer(v.G);
   if (v.G && v.G.type === 'bomb' && passN !== v.G.id + v.G.passes + v.G.ph) { passN = v.G.id + v.G.passes + v.G.ph; passAt = Date.now() }
-  const t = !!(v.G && (v.G.opts || v.G.to || (v.G.turn === v.me && (['throw', 'ready'].includes(v.G.st) || v.G.ph === 'bingo' || (v.G.type === 'sketch' && v.G.st === 'draw'))))); if (t && !myTurn && navigator.vibrate) try { navigator.vibrate(120) } catch (e) {}
+  const t = !!(v.G && ((v.G.type === 'ice' && v.G.st === 'aim' && v.G.mine && !v.G.out[v.me] && !v.G.my) || v.G.opts || v.G.to || (v.G.turn === v.me && (['throw', 'ready', 'aim', 'roll', 'ask', 'trip'].includes(v.G.st) || v.G.ph === 'bingo' || (v.G.type === 'sketch' && v.G.st === 'draw'))))); if (t && !myTurn && navigator.vibrate) try { navigator.vibrate(120) } catch (e) {}
   myTurn = t; draw();
 }
 const nm = i => esc(V.players[i].name) + (i === V.me ? ' (나)' : '');
@@ -522,12 +537,12 @@ const sign = n => `<span class="${n > 0 ? 'up' : n < 0 ? 'down' : 'mute'}">${n >
 const secret = (body, what) => `<button class="secret ${peek ? '' : 'shut'}" data-peek>${peek ? `<span>${body}</span><small>누르면 다시 가려요</small>` : `<big>눌러서 ${what} 보기</big><small>옆 사람에게 안 보이게 조심하세요</small>`}</button>`;
 const GAMES = [['liar', '🤥', '라이어 게임', '한 명만 제시어를 몰라요. 말 속에서 거짓말쟁이 찾기'], ['sutda', '🎴', '섯다', '화투 두 장의 족보와 배짱 싸움'], ['auction', '🎁', '눈치 경매', '대박일까 꽝일까, 산타 선물상자 몰래 입찰'], ['race', '🦌', '산타 경마', '1등 할 순록을 고르고 응원하기'], ['ladder', '🪜', '사다리 게임', '줄 하나 고르고 따라 내려가면 대박 또는 꼴찌'], ['draw', '🎟️', '100개 뽑기', '100장 중에 1등은 딱 한 장. 돌아가며 뽑기'], ['yut', '🎲', '크리스마스 윷놀이', '잡고 업고 지름길로! 말 2개를 먼저 들여보내기'], ['bomb', '💣', '폭탄 선물 돌리기', '째깍째깍… 터지기 전에 옆 사람에게 넘기기'], ['wheel', '🎡', '산타 룰렛', '돌려라! 대박, 선물, 두근두근 미션'], ['indian', '🃏', '인디언 포커', '내 숫자만 나는 못 봐요. 눈치와 배짱 승부'], ['mugung', '🚦', '무궁화 꽃이 피었습니다', '산타가 돌아보기 전에 연타로 달리기'], ['sketch', '🎨', '그림 맞히기', '손가락으로 그리고 먼저 맞히면 둘 다 칩'], ['bingo', '🔢', '크리스마스 빙고', '숫자를 번갈아 부르고 세 줄 먼저 완성하기']];
 
-GAMES.push(['pang', '🎁', '선물 팡팡', '같은 선물 3개를 이어 60초 점수 대결'], ['fly', '🛷', '산타 하늘길', '썰매로 눈도깨비를 피하고 맞히며 하늘 비행'], ['run', '🦌', '루돌프 달리기', '뛰고 숙이며 장애물을 넘는 75초 달리기'], ['car', '🚚', '선물 배달차', '차선을 바꿔 앞차를 추월하는 60초 질주'], ['pair', '🧩', '선물 짝 맞추기', '같은 그림 두 개를 이어 지우는 75초 대결']);
-const SHELF = [['손맛 대결', ['pang', 'pair', 'run', 'car', 'fly']], ['배짱 승부', ['sutda', 'indian', 'auction', 'liar']], ['행운의 시간', ['wheel', 'draw', 'race', 'ladder']], ['다 같이 신나게', ['yut', 'bomb', 'mugung', 'sketch', 'bingo']]];
+GAMES.push(['pang', '🎁', '선물 팡팡', '같은 선물 3개를 이어 60초 점수 대결'], ['fly', '🛷', '산타 하늘길', '썰매로 눈도깨비를 피하고 맞히며 하늘 비행'], ['run', '🦌', '루돌프 달리기', '뛰고 숙이며 장애물을 넘는 75초 달리기'], ['car', '🚚', '선물 배달차', '차선을 바꿔 앞차를 추월하는 60초 질주'], ['pair', '🧩', '선물 짝 맞추기', '같은 그림 두 개를 이어 지우는 75초 대결'], ['snow', '⛄', '눈싸움 대작전', '각도와 힘을 정해 쏘는 눈덩이 대포 대결'], ['marble', '🎲', '산타 땅따먹기', '주사위로 도시를 사고 통행료 받기'], ['ice', '🧊', '얼음판 밀치기', '몰래 방향 정하고 동시에 돌진! 밀어 떨어뜨리기']);
+const SHELF = [['새로 나온 대결', ['snow', 'marble', 'ice']], ['손맛 대결', ['pang', 'pair', 'run', 'car', 'fly']], ['배짱 승부', ['sutda', 'indian', 'auction', 'liar']], ['행운의 시간', ['wheel', 'draw', 'race', 'ladder']], ['다 같이 신나게', ['yut', 'bomb', 'mugung', 'sketch', 'bingo']]];
 function home(msg) {
   liveKey = ''; $('#brand').textContent = '';
   const h = load('host'), s = load('seat'), r = qs.get('r') || (s ? s.code : ''), fresh = h && Date.now() - h.at < 12 * 3600e3;
-  app.innerHTML = `${hero("min(96vw,430px)")}<div class="title"${G3.on && !G3.failed ? "" : " style='margin-top:20px'"}><h1>크리스마스<br>파티 게임</h1><p>열여덟 가지 게임을 핸드폰으로 함께 즐겨요</p></div>
+  app.innerHTML = `${hero("min(96vw,430px)")}<div class="title"${G3.on && !G3.failed ? "" : " style='margin-top:20px'"}><h1>크리스마스<br>파티 게임</h1><p>스물한 가지 게임을 핸드폰으로 함께 즐겨요</p></div>
   ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
   <label for="name">내 이름</label><input id="name" maxlength="8" autocomplete="off" placeholder="예: 민수" value="${esc(s ? s.name : h && h.S.players[0] ? h.S.players[0].name : '')}">
   <label for="code">방 번호</label><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="방장이 알려 준 숫자 4개" value="${esc(r)}">
@@ -558,7 +573,7 @@ function draw() {
   const lk = keyOf(V.G); if (lk && lk === liveKey) { LIVE[V.G.type](V.G); return mount3() }
   if (held && Date.now() - held.at < held.max) { owed = true; return } liveKey = lk;
   $('#brand').textContent = V.G ? V.G.type === 'award' ? '시상식' : (GAMES.find(x => x[0] === V.G.type) || [])[2] : S && S.solo ? '혼자 연습' : `방 ${code}`;
-  document.body.classList.toggle('play', !!V.G); app.innerHTML = V.G ? (V.G.ph === 'arc' ? arcStrip() : strip()) + ({ pang: arcade, fly: arcade, run: arcade, car: arcade, pair: arcade, liar: g => stage('min(62vw,270px)', '산타와 순록') + liar(g), auction, race, sutda, ladder, draw: pan, yut, bomb, wheel, indian, mugung, sketch, bingo, award })[V.G.type](V.G) + (V.G.ph === 'result' ? result(V.G) + (V.G.type === 'draw' ? '<h3>뽑기판 열어 보기</h3>' + board(V.G) : V.G.type === 'sketch' ? gallery() : '') : V.me === 0 && V.G.type !== 'award' ? '<button class="line small" data-cancel style="margin-top:20px">이 판 취소하기</button>' : '') : lobby();
+  document.body.classList.toggle('play', !!V.G); app.innerHTML = V.G ? (V.G.ph === 'arc' ? arcStrip() : strip()) + ({ pang: arcade, fly: arcade, run: arcade, car: arcade, pair: arcade, snow, marble, ice, liar: g => stage('min(62vw,270px)', '산타와 순록') + liar(g), auction, race, sutda, ladder, draw: pan, yut, bomb, wheel, indian, mugung, sketch, bingo, award })[V.G.type](V.G) + (V.G.ph === 'result' ? result(V.G) + (V.G.type === 'draw' ? '<h3>뽑기판 열어 보기</h3>' + board(V.G) : V.G.type === 'sketch' ? gallery() : '') : V.me === 0 && V.G.type !== 'award' ? '<button class="line small" data-cancel style="margin-top:20px">이 판 취소하기</button>' : '') : lobby();
   if ($('#qr') && window.QRCode) try { new QRCode($('#qr'), { text: link(), width: 160, height: 160 }) } catch (e) {}
   if ($('#bid')) { $('#bid').oninput = e => { bid = +e.target.value; $('#bidN').textContent = bid; $('#bidT').textContent = bidText() }; if (ranges) $('#bid').focus() }
   if ($('#rules')) $('#rules').ontoggle = e => inRules = e.target.open;
@@ -797,10 +812,78 @@ function arc2d(a, ev, g) { // 3D를 끈 핸드폰용 화면
   if (g.st !== 'play' || arc.done) { x.fillStyle = '#0a0410a0'; x.fillRect(0, 0, w, h); const n = Math.ceil((g.left - (Date.now() - vAt)) / 1000); em(g.st === 'ready' ? n > 3 ? '준비' : String(n) : '끝!', w / 2, h / 2, 64) }
 }
 
+/* ---------- 눈싸움 대작전·얼음판 밀치기: 화면을 끌어서 겨눈다 ---------- */
+const am = { key: '', gid: '', a: 60, p: 60, x: 0, y: 0, on: null, set: false, k: 'n', sent: '' };
+const aiming = () => { const g = V && V.G; return !!g && g.mine && g.st === 'aim' && am.key === g.id + g.sn && am.sent !== am.key && (g.type === 'snow' ? g.turn === V.me : g.type === 'ice' && !g.out[V.me] && !g.my) };
+function amSync(g) { // 새 차례가 되면 겨누던 것을 정리한다. 눈싸움은 지난번 각도에서 이어 간다
+  const k = g.id + g.sn; if (am.key === k) return; const fresh = am.gid !== g.id; Object.assign(am, { key: k, gid: g.id, on: null, set: false, k: 'n', x: 0, y: 0 });
+  if (fresh && g.type === 'snow' && g.x[V.me] != null) { const o = g.seats.filter(i => i !== V.me); am.a = o.reduce((s, i) => s + g.x[i], 0) / o.length > g.x[V.me] ? 55 : 125; am.p = 55 }
+}
+const amText = g => g.type === 'snow' ? `<b>${am.a > 90 ? '◀' : '▶'} 각도 ${am.a > 90 ? 180 - am.a : am.a}°</b><b>힘 ${am.p}</b>` : am.set ? `<b>돌진 힘 ${Math.round(Math.hypot(am.x, am.y))}</b>` : '<b>가고 싶은 쪽으로 화면을 끌어 보세요</b>';
+function liveAim(g) { amSync(g); const t = $('#amT'); if (t) t.innerHTML = amText(g); const b = $('[data-dash]'); if (b) b.textContent = am.set ? '이쪽으로 돌진!' : '가만히 버티기'; const w = $('#iceW'); if (w) w.innerHTML = iceWho(g) }
+function fire() { const g = V && V.G; if (!aiming()) return; am.sent = am.key; am.on = null; if (navigator.vibrate) try { navigator.vibrate(60) } catch (e) {} const m = g.type === 'snow' ? { t: 'shot', n: g.sn, k: am.k, a: am.a, p: am.p } : { t: 'dash', n: g.sn, x: am.x, y: am.y }; act(m); const k = am.key; setTimeout(() => { if (am.key === k && am.sent === k && V && V.G && V.G.st === 'aim' && !V.G.my) { am.sent = ''; V.G.type === 'snow' ? draw() : liveAim(V.G) } }, 4500) } // 신호가 사라졌으면 다시 누를 수 있게
+app.addEventListener('pointerdown', e => { const g = V && V.G; if (!g || !['snow', 'ice'].includes(g.type) || !e.target.closest('#stage') || !aiming()) return; e.preventDefault(); am.on = { id: e.pointerId, x: e.clientX, y: e.clientY } });
+addEventListener('pointermove', e => {
+  const d = am.on; if (!d || d.id !== e.pointerId || !aiming()) return; const g = V.G, x = e.clientX - d.x, y = e.clientY - d.y, L = Math.hypot(x, y), full = Math.min(190, innerWidth * .42); if (L < 9) return; const p = Math.min(100, L / full * 100);
+  if (g.type === 'snow') { let a = Math.round(Math.atan2(-y, x) * 180 / Math.PI); if (a < -90) a += 360; am.a = Math.max(-20, Math.min(200, a)); am.p = Math.max(10, Math.round(p)) } else { am.x = Math.trunc(x / L * p); am.y = Math.trunc(y / L * p) } am.set = true; liveAim(g);
+});
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (am.on && am.on.id === e.pointerId) am.on = null });
+function nudge(k, d) { const g = V && V.G; if (!aiming()) return; if (g.type === 'snow') { if (k === 'a') am.a = Math.max(-20, Math.min(200, am.a + d)); else am.p = Math.max(10, Math.min(100, am.p + d)) } am.set = true; liveAim(g) }
+addEventListener('keydown', e => { if (!aiming() || !/^Arrow/.test(e.key)) return; e.preventDefault(); const g = V.G, k = e.key.slice(5); if (g.type === 'snow') return k === 'Left' ? nudge('a', 1) : k === 'Right' ? nudge('a', -1) : nudge('p', k === 'Up' ? 2 : -2); const x = am.x + (k === 'Left' ? -10 : k === 'Right' ? 10 : 0), y = am.y + (k === 'Up' ? -10 : k === 'Down' ? 10 : 0), L = Math.max(1, Math.hypot(x, y) / 100); am.x = Math.trunc(x / L); am.y = Math.trunc(y / L); am.set = true; liveAim(g) });
+setInterval(() => { if (am.set && aiming() && V.G.left - (Date.now() - vAt) < 1500) fire() }, 200); // 겨누다가 시간이 다 되면 그대로 쏜다
+const flatBox = h => `<div class="stage" id="stage" style="--h:${h}"><canvas id="fC" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>`;
+const windText = w => w ? `바람 ${(w < 0 ? '◀' : '▶').repeat(Math.ceil(Math.abs(w)))} ${Math.abs(w * 2)}` : '바람 없음';
+function snow(g) {
+  if (g.ph === 'result') return done(g) + stage('min(104vw,430px)', '시상대') + `<div class="box"><h3>남은 체력</h3><div class="list">${[...g.seats].sort((a, b) => g.hp[b] - g.hp[a]).map(i => `<div><span>${nm(i)}</span><b>${g.hp[i]}</b></div>`).join('')}</div></div>`;
+  amSync(g); const my = g.turn === V.me && g.st === 'aim', H = 'clamp(250px,100svh - 500px,560px)', A = g.ammo[V.me] || {}, B = (k, t, n) => `<button class="${am.k === k ? '' : 'line'}" data-ball="${k}" ${n ? '' : 'disabled'} aria-pressed="${am.k === k}">${t}</button>`;
+  const top = `<div class="row aimy" style="margin-bottom:8px"><div style="flex:none"><span class="mute">모은 칩</span><div class="pot">${g.pot}</div></div><div style="text-align:right"><h2 style="margin:0;${my ? 'color:var(--gold)' : ''}">${my ? '내 차례!' : nm(g.turn) + ' 차례'}</h2><b class="wind">${windText(g.wind)}</b> ${g.st === 'aim' ? timer() : ''}</div></div>`;
+  const last = g.lap > g.storm ? `<p class="c mute">눈보라가 한 바퀴마다 모두의 체력을 깎아요!</p>` : g.lap === g.storm ? '<p class="c mute">이번 바퀴가 지나면 눈보라가 와요</p>' : '';
+  const ctl = g.st === 'storm' ? '<p class="c jua big">눈보라가 몰아쳐요!</p>' : g.st !== 'aim' ? `<p class="c jua big">${g.st === 'fly' ? '날아간다…!' : Object.keys(g.hurt).length ? Object.entries(g.hurt).map(([i, x]) => `${esc(V.players[i].name)} -${x}`).join(' · ') : '아깝다! 빗나갔어요'}</p>` : !my ? `<p class="c mute">${nm(g.turn)} 님이 겨누고 있어요</p>` : `<div class="three">${B('n', '눈덩이', 1)}${B('big', `왕눈덩이 <small>${A.big ? '1번' : '다 씀'}</small>`, A.big)}${B('tri', `세 갈래 <small>${A.tri ? '1번' : '다 씀'}</small>`, A.tri)}</div><div id="amT" class="amt" aria-live="polite">${amText(g)}</div><div class="nud"><button class="line" data-nud="a,1" aria-label="왼쪽으로 1도">각도 ◀</button><button class="line" data-nud="a,-1" aria-label="오른쪽으로 1도">각도 ▶</button><button class="line" data-nud="p,-1" aria-label="힘 1 줄이기">힘 −</button><button class="line" data-nud="p,1" aria-label="힘 1 늘리기">힘 +</button></div><button class="huge" data-fire>발사!</button>`;
+  return top + (stage(H, '눈싸움 섬') || flatBox(H)) + ctl + last + `<details id="rules" class="box" ${inRules ? 'open' : ''}><summary>눈싸움 규칙 보기</summary><p class="mute">쏘고 싶은 쪽으로 화면을 끌어 겨누고 발사를 누르세요. 길게 끌수록 세게 나가요. 노란 점은 바람이 없을 때 가는 길이에요. 체력이 0이 되면 눈에 파묻혀요. 끝까지 남은 사람이 모은 칩을 다 가져가요. 왕눈덩이와 세 갈래는 한 번씩만 쓸 수 있어요. ${g.storm}바퀴가 지나면 눈보라가 불어요.</p></details>`;
+}
+const iceWho = g => g.seats.map(i => `<div class="${g.sent.includes(i) && g.st === 'aim' ? 'on' : ''}"><i style="background:${CSSH(i)}"></i>${esc(V.players[i].name)} <b style="color:#ff6a7a">${'♥'.repeat(g.life[i])}</b>${g.st === 'aim' && g.sent.includes(i) ? ' 준비' : ''}</div>`).join('');
+const CSSH = i => ['#ffb840', '#e8384a', '#3f8fe8', '#35c98a', '#9a62e8', '#ff8a3a'][i % 6];
+function ice(g) {
+  if (g.ph === 'result') return done(g) + stage('min(104vw,430px)', '시상대');
+  amSync(g); const out = g.mine && g.out[V.me], can = g.mine && !out && g.st === 'aim' && !g.my, H = 'clamp(280px,100svh - 430px,600px)';
+  const top = `<div class="row aimy" style="margin-bottom:8px"><div style="flex:none"><span class="mute">모은 칩</span><div class="pot">${g.pot}</div></div><div style="text-align:right"><h2 style="margin:0;${can ? 'color:var(--gold)' : ''}">${g.st === 'slide' ? '돌진!' : can ? '몰래 방향 정하기' : '모두 정하는 중'}</h2>${g.st === 'aim' ? timer() : ''}</div></div>`;
+  const ctl = g.st === 'slide' ? '<p class="c jua big">버텨라… 떨어지지 마!</p>' : can ? `<div id="amT" class="amt" aria-live="polite">${amText(g)}</div><button class="huge" data-dash>${am.set ? '이쪽으로 돌진!' : '가만히 버티기'}</button>` : `<p class="c mute">${out ? '물에 빠졌어요. 남은 사람을 응원하세요!' : g.mine ? '정했어요! 모두 정하면 한꺼번에 돌진해요' : '구경하고 있어요'}</p>`;
+  return top + (stage(H, '얼음판') || flatBox(H)) + ctl + `<div class="goal" id="iceW">${iceWho(g)}</div><p class="c mute" style="margin-top:12px">상대를 얼음 밖으로 밀어내세요. 한 번 돌진할 때마다 빨갛게 빛나는 가장자리가 깨져요. 두 번 빠지면 끝, 마지막까지 남으면 칩 ${g.pot}개!</p>`;
+}
+function flat2() { // 3D를 끈 핸드폰용 눈싸움·얼음판
+  requestAnimationFrame(flat2); const cv = $('#fC'), g = V && V.G; if (!cv || !g) return; const k = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight, x = cv.getContext('2d'); if (cv.width !== Math.round(w * k) || cv.height !== Math.round(h * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k) } x.setTransform(k, 0, 0, k, 0, 0); x.textAlign = 'center'; x.textBaseline = 'middle'; const u = (g.dur - g.left + Date.now() - vAt) / 1000, FA = ['🎅', '🦌', '⛄', '🐧', '🧸', '🦊'], em = (t, a, b, z) => { x.font = `${z}px system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.fillStyle = '#fff'; x.fillText(t, a, b) }, nmT = (i, a, b) => { x.font = '600 13px sans-serif'; x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = '#10183c'; x.strokeText(V.players[i].name.slice(0, 5), a, b); x.fillStyle = i === V.me ? '#ffd24a' : '#fff'; x.fillText(V.players[i].name.slice(0, 5), a, b) };
+  if (g.type === 'snow') {
+    const q = x.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#0b1040'); q.addColorStop(1, '#4a5ab8'); x.fillStyle = q; x.fillRect(0, 0, w, h); const z = w / 14.6, X = a => w / 2 + a * z, Y = b => h - 14 - b * z; x.fillStyle = '#eaf3ff'; x.beginPath(); x.moveTo(X(-7), h); g.h.forEach((y, i) => x.lineTo(X(-7 + i / 6), Y(y / 100))); x.lineTo(X(7), h); x.fill();
+    for (const i of g.seats) { const a = g.x[i], b = E.snY(g.h, a); em(g.hp[i] > 0 ? FA[i % 6] : '⚪', X(a), Y(b + .55), z * 1.15); nmT(i, X(a), Y(b + 1.75) - 9); x.fillStyle = '#0008'; x.fillRect(X(a) - 18, Y(b + 1.5) - 6, 36, 5); x.fillStyle = g.hp[i] < 35 ? '#ff5a4a' : '#4fe08a'; x.fillRect(X(a) - 18, Y(b + 1.5) - 6, 36 * g.hp[i] / 100, 5) }
+    if (aiming()) { x.fillStyle = '#ffd24a'; E.snFly(g.h, [], g.x[V.me], am.a, am.p, 0, V.me).pts.slice(1, 14).forEach(p => { x.beginPath(); x.arc(X(p[0] / 100), Y(p[1] / 100), 3, 0, 7); x.fill() }) }
+    if (g.st === 'fly') for (const b of g.shot.balls) if (u * 1000 < b.T) { const p = b.pts[Math.max(0, Math.min(b.pts.length - 1, Math.round(u * 15)))]; x.fillStyle = '#fff'; x.beginPath(); x.arc(X(p[0] / 100), Y(p[1] / 100), z * (g.shot.k === 'big' ? .45 : .25), 0, 7); x.fill() } if (g.st === 'boom') for (const b of g.shot.balls) if (b.hit) em('💥', X(b.hit[0] / 100), Y(b.hit[1] / 100), z * 2);
+  } else {
+    x.fillStyle = '#0a2f66'; x.fillRect(0, 0, w, h); const z = Math.min(w, h) / 9.2, X = a => w / 2 + a * z, Y = b => h / 2 + b * z, R = g.st === 'slide' && g.play && u * 15 < g.play.T + 4 ? g.play.R : g.R; x.fillStyle = '#ff6a5a'; x.beginPath(); x.arc(X(0), Y(0), R * z, 0, 7); x.fill(); x.fillStyle = '#d8f0ff'; x.beginPath(); x.arc(X(0), Y(0), Math.max(0, R - .6) * z, 0, 7); x.fill();
+    for (const i of g.seats) { let p = g.pos[i]; if (g.st === 'slide') { const F = g.play.fr[i]; if (!F) continue; const e = Math.max(0, u * 15), f = g.play.fall[i]; if (f != null && e > f + 2) { em('💦', X(F[F.length - (f < g.play.T ? 4 : 2)] / 100), Y(F[F.length - (f < g.play.T ? 3 : 1)] / 100), z); continue } const n = (f != null && f < g.play.T ? F.length - 4 : F.length) / 2, j = Math.min(n - 1, Math.round(e)); p = [F[j * 2] / 100, F[j * 2 + 1] / 100] } else if (g.out[i]) continue; x.fillStyle = CSSH(i); x.beginPath(); x.arc(X(p[0]), Y(p[1]), z * .55, 0, 7); x.fill(); em(FA[i % 6], X(p[0]), Y(p[1]), z * .8); nmT(i, X(p[0]), Y(p[1]) - z * .8) }
+    if (aiming() && am.set) { const p = g.pos[V.me], L = Math.hypot(am.x, am.y) || 1, e = [p[0] + am.x / L * (.7 + L / 40), p[1] + am.y / L * (.7 + L / 40)]; x.strokeStyle = '#ff8a1a'; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(X(p[0]), Y(p[1])); x.lineTo(X(e[0]), Y(e[1])); x.stroke(); x.fillStyle = '#ff8a1a'; x.beginPath(); x.arc(X(e[0]), Y(e[1]), 9, 0, 7); x.fill() }
+  }
+}
+requestAnimationFrame(flat2);
+
+/* ---------- 산타 땅따먹기 ---------- */
+function mbSvg(g) { // 3D가 꺼졌을 때의 놀이판
+  const U = 60; let o = `<rect width="360" height="360" rx="10" fill="#6e0a20"/>`; E.CITY.forEach(([n, P], c) => { const k = c % 5, [a, b] = [[5 - k, 5], [0, 5 - k], [k, 0], [5, k]][c / 5 | 0], w = g.own[c], X = a * U, Y = b * U; o += `<rect x="${X + 1.5}" y="${Y + 1.5}" width="57" height="57" rx="6" fill="${P ? '#fbf0d9' : c % 5 ? '#8fd6a8' : '#f4c458'}" ${w ? `stroke="${CSSH(w[0])}" stroke-width="4"` : ''}/>` + n.split(' ').map((l, i) => `<text x="${X + 30}" y="${Y + 15 + i * 13}" font-size="13" text-anchor="middle" fill="#2a0a12">${l}</text>`).join('') + (P ? `<text x="${X + 30}" y="${Y + 55}" font-size="11" text-anchor="middle" fill="#8a3a10">${w ? ['', '🚩', '🏠', '🏨', '🏰'][w[1]] + ' ' + g.toll[c] : '금화 ' + P}</text>` : '') }); g.seats.forEach((i, z) => { if (g.out[i]) return; const c = g.at[i], k = c % 5, [a, b] = [[5 - k, 5], [0, 5 - k], [k, 0], [5, k]][c / 5 | 0]; o += `<circle cx="${a * U + 14 + z % 3 * 16}" cy="${b * U + 28 + (z / 3 | 0) * 14}" r="7" fill="${CSSH(i)}" stroke="#26160f" stroke-width="2"/>` });
+  return `<div class="box"><svg viewBox="0 0 360 360" style="width:100%;display:block" role="img" aria-label="땅따먹기 판">${o}${g.roll ? `<text x="180" y="190" font-size="46" text-anchor="middle" fill="#fff">${g.roll.d.map(v => '⚀⚁⚂⚃⚄⚅'[v - 1]).join(' ')}</text>` : ''}</svg></div>`;
+}
+function marble(g) {
+  const list = `<div class="goal mbw">${[...g.seats].map(i => `<div class="${g.turn === i && g.ph !== 'result' ? 'on' : ''}" ${g.out[i] ? 'style="opacity:.45"' : ''}><i style="background:${CSSH(i)}"></i>${esc(V.players[i].name)} <b>${g.out[i] ? '파산' : '금화 ' + g.cash[i]}</b><small>${g.out[i] ? '' : `재산 ${g.rich[i]}${g.free[i] ? ' · 면제권' : ''}${g.jail[i] ? ' · 감옥' : ''}`}</small></div>`).join('')}</div>`;
+  if (g.ph === 'result') return done(g) + stage('min(104vw,430px)', '시상대') + list;
+  const my = g.turn === V.me, c = g.at[g.turn], [n, P] = E.CITY[c], mb = (v, t, cl = '') => `<button class="${cl}" data-mb="${v}">${t}</button>`;
+  const top = `<div class="row" style="margin-bottom:8px"><div style="flex:none"><span class="mute">모은 칩</span><div class="pot">${g.pot}</div></div><div style="text-align:right"><h2 style="margin:0;${my ? 'color:var(--gold)' : ''}">${my ? '내 차례!' : nm(g.turn) + ' 차례'}</h2><span class="mute">${g.lap}/${g.laps}바퀴</span> ${['roll', 'ask', 'trip'].includes(g.st) ? timer() : ''}</div></div>`;
+  const next = l => Math.max(1, Math.round(P * [0, .5, 1.2, 2.2, 3.5][l])), ot = o => o.k === 'buy' ? `<b>${o.lv === 1 ? '땅 사기' : '땅 사고 집까지 짓기'}</b> 금화 ${o.cost}<small>통행료 ${next(o.lv)}</small>` : o.k === 'up' ? `<b>${E.MB.lv[o.lv]} 짓기</b> 금화 ${o.cost}<small>통행료 ${next(o.lv)}</small>` : `<b>빼앗아 오기</b> 금화 ${o.cost}<small>${E.MB.lv[o.lv]}까지 그대로 내 것</small>`;
+  const ctl = g.st === 'roll' ? my ? '<button class="huge" data-mb="0">주사위 굴리기!</button>' : `<p class="c mute">${nm(g.turn)} 님이 주사위를 굴릴 차례예요</p>` : g.st === 'move' ? `<p class="c jua big">${g.walk.dice ? '데굴데굴… 어디에 설까?' : '슝! 이동 중'}</p>` : g.st === 'note' ? `<p class="c jua big">${esc(g.note.txt)}</p>` : g.st === 'ask' ? my ? `<div class="stack mv">${g.opts.map(o => mb(o.k + o.lv, ot(o), 'alt')).join('')}${mb('no', '그냥 지나가기', 'line')}</div>` : `<p class="c mute">${nm(g.turn)} 님이 ${n}에서 고민하고 있어요</p>` : my ? `<p class="c jua big">썰매 여행! 어디로 갈까요?</p><div class="trip">${E.CITY.map(([t, p], k) => k === 15 ? '' : mb(k, `${t}${g.own[k] ? `<small style="color:${CSSH(g.own[k][0])}">${g.own[k][0] === V.me ? '내 도시' : '통행 ' + g.toll[k]}</small>` : p ? `<small>금화 ${p}</small>` : '<small>특별 칸</small>'}`, 'line')).join('')}</div>` : `<p class="c mute">${nm(g.turn)} 님이 썰매로 갈 곳을 고르고 있어요</p>`;
+  return top + (stage('clamp(270px,100svh - 450px,540px)', '땅따먹기 판') || mbSvg(g)) + ctl + list + `<details id="rules" class="box" ${inRules ? 'open' : ''}><summary>땅따먹기 규칙 보기</summary><table><tr><td>금화</td><td>게임 안에서만 쓰는 돈이에요. 진짜 칩은 처음에 건 10개만 걸려요</td></tr><tr><td>도시</td><td>빈 도시에 서면 사고, 내 도시에 다시 서면 한 층 더 지어요</td></tr><tr><td>통행료</td><td>남의 도시에 서면 내요. 내고 나서 두 배 값에 빼앗을 수 있어요. 랜드마크는 못 빼앗아요</td></tr><tr><td>한 줄 독점</td><td>한쪽 줄의 도시 3개를 다 가지면 통행료가 두 배</td></tr><tr><td>더블</td><td>주사위 두 개가 같으면 한 번 더 굴려요</td></tr><tr><td>산타 잔치</td><td>모금함 금화를 다 가져가요</td></tr><tr><td>끝</td><td>${g.laps}바퀴가 끝나면 재산(금화+도시 값)이 가장 많은 사람이 모은 칩을 다 가져가요</td></tr></table></details>`;
+}
+
 /* ---------- 손을 대고 있는 동안에는 화면을 통째로 다시 그리지 않는 게임 ---------- */
 let liveKey = '';
-const LIVE = { pang: liveArc, fly: liveArc, run: liveArc, car: liveArc, pair: liveArc, award: liveAward, mugung: liveMug, sketch: liveSketch };
-const keyOf = g => g && LIVE[g.type] && g.ph !== 'result' ? [g.id, g.ph, G3.use(), !!G3.icons.a5, g.type === 'award' ? g.st + g.at : g.type === 'sketch' ? [g.st, g.idx, g.word, g.swap].join() : ''].join('|') : '';
+const LIVE = { pang: liveArc, fly: liveArc, run: liveArc, car: liveArc, pair: liveArc, award: liveAward, snow: liveAim, ice: liveAim, mugung: liveMug, sketch: liveSketch };
+const keyOf = g => g && LIVE[g.type] && g.ph !== 'result' ? [g.id, g.ph, G3.use(), !!G3.icons.a5, g.type === 'award' ? g.st + g.at : g.type === 'sketch' ? [g.st, g.idx, g.word, g.swap].join() : g.type === 'snow' || g.type === 'ice' ? [g.st, g.sn, !!g.my, am.k].join() : ''].join('|') : '';
 
 /* 인디언 포커 */
 function indian(g) {
@@ -960,6 +1043,10 @@ app.addEventListener('click', async e => {
   if (d.mv) { const [p, q] = d.mv.split(',').map(Number); return act({ t: 'move', p, q }) }
   if ('spin' in d) { b.disabled = true; free(); return act({ t: 'spin' }) }
   if (d.judge) return act({ t: 'judge', v: d.judge === '1' });
+  if (d.ball) { am.k = d.ball; return draw() }
+  if (d.nud) { const [k, n] = d.nud.split(','); return nudge(k, +n) }
+  if ('fire' in d || 'dash' in d) { b.disabled = true; free(); return fire() }
+  if (d.mb) { const g = V.G; document.querySelectorAll('[data-mb]').forEach(q => { q.disabled = true; setTimeout(() => { if (q.isConnected) q.disabled = false }, 3500) }); return act({ t: 'mb', n: g.sn, v: /^\d+$/.test(d.mb) ? +d.mb : d.mb }) }
   if (d.go) return act({ t: 'go', n: +d.go });
   if (d.pass) { const k = passN; document.querySelectorAll('[data-pass]').forEach(x => x.disabled = true); b.classList.add('sel'); const w = Math.max(0, 760 - (Date.now() - passAt)); setTimeout(() => { if (passN === k) document.querySelectorAll('[data-pass]').forEach(x => { x.disabled = false; x.classList.remove('sel') }) }, w + 1800); /* 신호가 사라졌으면 다시 누를 수 있게 */ return setTimeout(() => { if (passN === k) act({ t: 'pass', v: +d.pass }) }, w) } // 받자마자 되넘기지 못하게 잠깐 기다린다
   if (d.sutda) return act({ t: 'sutda', v: d.sutda });
